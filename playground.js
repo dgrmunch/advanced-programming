@@ -150,11 +150,14 @@
       canvasReset();
     };
     const inside = () => p.mouseX >= 0 && p.mouseY >= 0 && p.mouseX <= p.width && p.mouseY <= p.height;
-    p.mousePressed = () => { if (sketch && inside()) sketch.event("mousePressed"); };
-    p.mouseReleased = () => { if (sketch && inside()) sketch.event("mouseReleased"); };
-    p.keyPressed = (e) => {
+    // events are queued and handled by the animation loop, one at a time
+    // (the browser JVM can only run one call into the sketch at once)
+    const queueEvent = (type) => sketch.events.push({ type, x: p.mouseX, y: p.mouseY, key: String(p.key || "") });
+    p.mousePressed = () => { if (sketch && inside()) queueEvent("mousePressed"); };
+    p.mouseReleased = () => { if (sketch && inside()) queueEvent("mouseReleased"); };
+    p.keyPressed = () => {
       if (!sketch || !canvasFocused) return;
-      sketch.event("keyPressed");
+      queueEvent("keyPressed");
       return false;
     };
   }, $("stage"));
@@ -194,6 +197,7 @@
   let fps = 60;
   function startLoop(sk) {
     sketch = sk;
+    sk.events = [];
     if (pendingNoLoop) { sk.looping = false; pendingNoLoop = false; }
     let frame = 0, last = 0, busy = false;
     const token = runToken;
@@ -201,13 +205,17 @@
     const tick = async (t) => {
       if (token !== runToken) return;
       requestAnimationFrame(tick);
-      if (busy || !sk.looping || t - last < 1000 / fps - 2) return;
-      last = t; busy = true;
-      frame++;
+      if (busy) return;
+      busy = true;
       try {
-        P.resetMatrix();
-        await sk.frame(frame);
-        input.pmx = P.mouseX; input.pmy = P.mouseY;
+        while (sk.events.length && token === runToken) await sk.event(sk.events.shift());
+        if (sk.looping && t - last >= 1000 / fps - 2 && token === runToken) {
+          last = t;
+          frame++;
+          P.resetMatrix();
+          await sk.frame(frame);
+          input.pmx = P.mouseX; input.pmy = P.mouseY;
+        }
       } catch (e) {
         fail(e);
       }
@@ -289,9 +297,11 @@
       setInputs(frame);
       try { call("draw"); } catch (e) { throw pyError(e); }
     };
-    sk.event = (type) => {
+    sk.event = (ev) => {
       setInputs();
-      try { call(type); } catch (e) { fail(pyError(e)); }
+      g.set("mouseX", ev.x); g.set("mouseY", ev.y); g.set("key", ev.key);
+      if (ev.type === "mousePressed") g.set("mouseIsPressed", true);
+      try { call(ev.type); } catch (e) { throw pyError(e); }
     };
     if (!g.has("draw")) sk.looping = false;
     startLoop(sk);
@@ -410,9 +420,8 @@
       const ops = await obj._frame(P.mouseX, P.mouseY, input.pmx, input.pmy, !!P.mouseIsPressed, frame);
       runOps(ops, sk);
     };
-    sk.event = async (type) => {
-      try { runOps(await obj._event(type, P.mouseX, P.mouseY, String(P.key || "")), sk); }
-      catch (e) { fail(e); }
+    sk.event = async (ev) => {
+      runOps(await obj._event(ev.type, ev.x, ev.y, ev.key), sk);
     };
     if (!/\bvoid\s+draw\s*\(/.test(code)) sk.looping = false;
     startLoop(sk);
