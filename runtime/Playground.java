@@ -142,7 +142,7 @@ public class Playground {
     private String fail(Throwable t) {
         StringBuilder sb = new StringBuilder(t.toString());
         for (StackTraceElement e : t.getStackTrace()) {
-            if (e.getClassName().startsWith("Main")) sb.append("\n    at ").append(e);
+            if (e.getClassName().endsWith(".Main") || e.getClassName().contains(".Main$")) sb.append("\n    at ").append(e);
         }
         return flush() + "error\u001f" + sb.toString().replace('\u001e', ' ') + "\u001e";
     }

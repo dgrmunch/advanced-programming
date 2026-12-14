@@ -374,11 +374,13 @@
     setStatus("Loading Java (the first time takes a while)…", "busy");
     await getCheerpJ();
     if (token !== runToken) return;
+    // every run gets its own package (run1, run2…) so the browser JVM never reuses old classes
     const n = ++javaRun;
-    const out = `/files/run${n}/`;
+    const pkg = `run${Date.now().toString(36)}${n}`;
+    const out = "/files/";
     const enc = new TextEncoder();
-    cheerpjAddStringFile("/str/Main.java", enc.encode(wrapJava(code)));
-    cheerpjAddStringFile("/str/Playground.java", enc.encode(RUNTIME.java));
+    cheerpjAddStringFile("/str/Main.java", enc.encode(`package ${pkg}; ` + wrapJava(code)));
+    cheerpjAddStringFile("/str/Playground.java", enc.encode(`package ${pkg}; ` + RUNTIME.java));
 
     const compileLog = [];
     cjSink = (l) => compileLog.push(l);
@@ -397,7 +399,7 @@
 
     setStatus("Starting…", "busy");
     const lib = await cheerpjRunLibrary(out);
-    const Main = await lib.Main;
+    const Main = await lib[pkg].Main;
     const obj = await new Main();
     const sk = { looping: true };
     try {
