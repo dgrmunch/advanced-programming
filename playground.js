@@ -304,24 +304,24 @@
     const n = ++javaRun;
     const out = `/files/run${n}/`;
     const enc = new TextEncoder();
-    cheerpjAddStringFile(`/str/run${n}/Main.java`, enc.encode(code));
-    cheerpjAddStringFile(`/str/run${n}/World.java`, enc.encode(RUNTIME.java));
+    cheerpjAddStringFile(`/str/Main.java`, enc.encode(code));
+    cheerpjAddStringFile(`/str/World.java`, enc.encode(RUNTIME.java));
 
     let compileOutput = [];
     cjSink = (l) => compileOutput.push(l);
     setStatus("Compiling…", "busy");
     const cp = toolsJarPath() + ":" + out;
     const compiled = await cheerpjRunMain("com.sun.tools.javac.Main", cp,
-      `/str/run${n}/Main.java`, `/str/run${n}/World.java`, "-d", out, "-encoding", "UTF-8");
+      "/str/Main.java", "/str/World.java", "-d", out, "-encoding", "UTF-8");
     await new Promise((r) => setTimeout(r, 50));
     flushCj();
     if (compiled !== 0) {
       cjSink = null;
       term.err("Compilation failed:");
-      compileOutput.forEach((l) => term.err(l.replace(`/str/run${n}/`, "")));
+      compileOutput.forEach((l) => term.err(l.replace("/str/", "")));
       return false;
     }
-    compileOutput.filter((l) => l.trim()).forEach((l) => term.sys(l.replace(`/str/run${n}/`, "")));
+    compileOutput.filter((l) => l.trim()).forEach((l) => term.sys(l.replace("/str/", "")));
 
     setStatus("Running…", "busy");
     let sawException = false;
