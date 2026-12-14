@@ -308,7 +308,7 @@
   }
 
   // ================================================================ Java (CheerpJ)
-  let cheerpjPromise = null, javaRun = 0;
+  let cheerpjPromise = null, javaRun = 0, javaLib = null;
   function getCheerpJ() {
     if (!cheerpjPromise) {
       cheerpjPromise = (async () => {
@@ -408,7 +408,10 @@
     }
 
     setStatus("Starting…", "busy");
-    const lib = await cheerpjRunLibrary(out);
+    // CheerpJ allows only one library thread per page: open it once on /files/ and reuse it.
+    // Each run uses a new package name, so its classes are always loaded fresh.
+    if (!javaLib) javaLib = cheerpjRunLibrary(out);
+    const lib = await javaLib;
     const Main = await lib[pkg].Main;
     const obj = await new Main();
     const sk = { looping: true };
