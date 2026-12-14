@@ -14,9 +14,10 @@ def _color(args):
 
 # canvas and color
 def size(w, h):
+    import sys
     _js._apResize(w, h)
-    g = _js._apGlobals()
-    g["width"], g["height"] = w, h
+    caller = sys._getframe(1).f_globals   # the student's globals: update width and height
+    caller["width"], caller["height"] = _p().width, _p().height
 
 def background(*c): _p().background(*_color(c))
 def fill(*c): _p().fill(*_color(c))
@@ -98,10 +99,9 @@ def checkRaises(name, exception_type, func):
         _record(name, True, "")
 
 def checkSummary():
-    g = _js._apGlobals()
     push(); noStroke(); textSize(20); textAlign("left")
     ok = _checks["passed"] == _checks["count"]
     fill("#2e9d5b" if ok else "#d64545")
-    text(f"{_checks['passed']} / {_checks['count']} tests passed", 20, g["height"] - 25)
+    text(f"{_checks['passed']} / {_checks['count']} tests passed", 20, _p().height - 25)
     pop()
     print(f"{_checks['passed']} / {_checks['count']} tests passed")

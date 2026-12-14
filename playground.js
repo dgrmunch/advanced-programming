@@ -264,7 +264,6 @@
     py.runPython("import sys\nsys.modules.pop('playground', None)");
     const g = py.globals.get("dict")();
     g.set("__name__", "__main__");
-    window._apGlobals = () => g;
     window._apP5 = P;
     const setInputs = (frame) => {
       g.set("width", P.width); g.set("height", P.height);
