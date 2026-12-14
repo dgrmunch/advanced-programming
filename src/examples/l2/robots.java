@@ -1,12 +1,29 @@
 // Lesson 2 · Classes, objects, methods and constructors
-// Two robots built from the same class. Each one has its own state.
+// Two robots from the same class. Each one has its own position and color.
+// Pepito follows your mouse; the guest robot walks on its own.
+
+Robot pepito, guest;
+
+void setup() {
+    size(600, 400);
+    pepito = new Robot("Pepito", 100, 200, "#4c7bd9");   // constructor with parameters
+    guest = new Robot();                                 // constructor without parameters
+}
+
+void draw() {
+    background("#eef3f8");
+    pepito.moveTowards(mouseX, mouseY);
+    guest.move(2, 0);
+    if (guest.x > width + 40) guest.x = -40;
+    pepito.show();
+    guest.show();
+}
 
 class Robot {
     String name;
     double x, y;
     String color;
 
-    // Constructor with parameters
     Robot(String name, double x, double y, String color) {
         this.name = name;
         this.x = x;
@@ -14,43 +31,37 @@ class Robot {
         this.color = color;
     }
 
-    // Constructor overloading: a default robot
+    // Constructor overloading: a robot with default values
     Robot() {
-        this("Guest", 60, 300, "gray");
+        this("Guest", 0, 320, "gray");
     }
 
-    // Instance method: it changes the state of THIS robot only
+    // Instance methods: they change the state of THIS robot only
     void move(double dx, double dy) {
         x += dx;
         y += dy;
     }
 
-    void draw() {
-        World.rect(x - 20, y - 50, 40, 30, color);        // head
-        World.circle(x - 8, y - 36, 4, "white");          // eyes
-        World.circle(x + 8, y - 36, 4, "white");
-        World.line(x, y - 50, x, y - 62, "#333");         // antenna
-        World.circle(x, y - 64, 4, "red");
-        World.rect(x - 25, y - 18, 50, 40, color);        // body
-        World.text(x - 22, y + 40, name, "#333", 13);
+    void moveTowards(double targetX, double targetY) {
+        x += (targetX - x) * 0.05;
+        y += (targetY - y) * 0.05;
     }
-}
 
-public class Main {
-    public static void main(String[] args) {
-        World.background("#eef3f8");
-        Robot pepito = new Robot("Pepito", 60, 150, "#4c7bd9");
-        Robot guest = new Robot();                         // default constructor
-
-        for (int i = 0; i < 40; i++) {
-            World.clear();
-            pepito.move(11, 0);
-            guest.move(8, -3);
-            pepito.draw();
-            guest.draw();
-            World.sleep(50);
-        }
-        System.out.println("Pepito ended at x = " + pepito.x);
-        System.out.println(guest.name + " ended at x = " + guest.x);
+    void show() {
+        noStroke();
+        fill(color);
+        rect(x - 20, y - 50, 40, 30, 6);      // head
+        rect(x - 25, y - 16, 50, 40, 6);      // body
+        fill(255);
+        circle(x - 8, y - 36, 9);             // eyes
+        circle(x + 8, y - 36, 9);
+        stroke(60);
+        line(x, y - 50, x, y - 62);           // antenna
+        noStroke();
+        fill("red");
+        circle(x, y - 64, 8);
+        fill(60);
+        textAlign("center");
+        text(name, x, y + 42);
     }
 }

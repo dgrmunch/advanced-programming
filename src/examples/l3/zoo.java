@@ -1,69 +1,87 @@
-// Lesson 3 · A polymorphic zoo: same message, different answers
-// Interfaces add capabilities ("can swim") on top of the "is a" hierarchy.
+// Lesson 3 · A polymorphic zoo
+// Same message (makeSound), different answers. Click an animal to make it speak.
+// The interface Swimmer adds a capability on top of the "is a" family tree.
 
 interface Swimmer {
     void swim();
 }
 
-abstract class Animal {
-    protected String name;
-    protected double x, y;
+Animal[] zoo;
 
-    public Animal(String name, double x, double y) {
+void setup() {
+    size(600, 400);
+    zoo = new Animal[] { new Dog("Toby", 110), new Cat("Luna", 300), new Duck("Donna", 490) };
+}
+
+void draw() {
+    background("#f6f1e7");
+    noStroke();
+    fill("#7cc4f0");
+    rect(0, 300, width, 100);               // the pond
+    for (Animal a : zoo) {
+        a.show();
+        if (a instanceof Swimmer) ((Swimmer) a).swim();
+    }
+}
+
+void mousePressed() {
+    for (Animal a : zoo) {
+        if (dist(mouseX, mouseY, a.x, a.y) < 60) a.talk();
+    }
+}
+
+abstract class Animal {
+    String name;
+    double x, y = 200;
+    int bubbleTimer = 0;
+
+    Animal(String name, double x) {
         this.name = name;
         this.x = x;
-        this.y = y;
     }
 
-    public abstract String emoji();
-    public abstract String sound();
+    abstract String sound();
+    abstract String color();
 
-    public void draw() {
-        World.text(x, y, emoji(), "black", 60);
-        World.text(x, y + 30, name, "#333", 14);
-    }
+    void talk() { bubbleTimer = 60; println(name + ": " + sound()); }
 
-    public void makeSound() {
-        World.rect(x - 5, y - 110, 120, 36, "white");
-        World.text(x + 5, y - 85, sound(), "#2f5d8a", 18);
+    void show() {
+        noStroke();
+        fill(color());
+        circle(x, y, 90);                   // body
+        fill(30);
+        circle(x - 15, y - 10, 9);          // eyes
+        circle(x + 15, y - 10, 9);
+        fill(60);
+        textAlign("center");
+        text(name, x, y + 70);
+        if (bubbleTimer > 0) {
+            fill(255);
+            rect(x - 50, y - 105, 100, 36, 10);
+            fill("#2f5d8a");
+            text(sound(), x, y - 82);
+            bubbleTimer--;
+        }
     }
 }
 
 class Dog extends Animal {
-    public Dog(String name, double x, double y) { super(name, x, y); }
-    public String emoji() { return "\uD83D\uDC36"; }
-    public String sound() { return "Woof!"; }
+    Dog(String name, double x) { super(name, x); }
+    String sound() { return "Woof!"; }
+    String color() { return "#c8a27a"; }
 }
 
 class Cat extends Animal {
-    public Cat(String name, double x, double y) { super(name, x, y); }
-    public String emoji() { return "\uD83D\uDC31"; }
-    public String sound() { return "Meow!"; }
+    Cat(String name, double x) { super(name, x); }
+    String sound() { return "Meow!"; }
+    String color() { return "#9a9a9a"; }
 }
 
 class Duck extends Animal implements Swimmer {
-    public Duck(String name, double x, double y) { super(name, x, y); }
-    public String emoji() { return "\uD83E\uDD86"; }
-    public String sound() { return "Quack!"; }
-    public void swim() {
-        World.rect(x - 20, y + 40, 110, 14, "#7cc4f0");
-        World.text(x, y + 75, name + " swims", "#1d6fa5", 13);
-    }
+    Duck(String name, double x) { super(name, x); }
+    String sound() { return "Quack!"; }
+    String color() { return "#f2c94c"; }
+    public void swim() { y = 270 + sin(frameCount * 0.05) * 6; }
 }
 
-public class Main {
-    public static void main(String[] args) {
-        World.background("#f6f1e7");
-        Animal[] zoo = { new Dog("Toby", 40, 250), new Cat("Luna", 220, 250), new Duck("Donna", 400, 250) };
-
-        for (Animal a : zoo) a.draw();
-        World.sleep(500);
-
-        for (Animal a : zoo) {
-            a.makeSound();              // late binding: each object decides how to answer
-            if (a instanceof Swimmer) ((Swimmer) a).swim();
-            World.sleep(700);
-        }
-        // Try it: add a Fish (only Swimmer?) or a Cow.
-    }
-}
+// Try it: add a Fish that is a Swimmer, or a Cow.

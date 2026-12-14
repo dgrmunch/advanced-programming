@@ -1,80 +1,103 @@
-// Lesson 3 · Inheritance and polymorphism with shapes
-// Shape is abstract: it can't be drawn by itself. Each subclass knows how to draw itself.
+// Lesson 3 · Inheritance and polymorphism
+// Shape is abstract: it only says "every shape can be drawn and has an area".
+// Each subclass decides HOW. Click to add a random shape.
 import java.util.ArrayList;
+
+ArrayList<Shape> shapes = new ArrayList<>();
+
+void setup() {
+    size(600, 400);
+    shapes.add(new Circle(120, 200, 50, "#e76f51"));
+    shapes.add(new Rectangle(300, 200, 120, 80, "#2a9d8f"));
+    shapes.add(new Triangle(480, 200, 110, 100, "#e9c46a"));
+}
+
+void draw() {
+    background("#fbfbf8");
+    for (Shape s : shapes) {      // the loop doesn't know (or care) which shape it is
+        s.wobble();
+        s.draw();
+    }
+}
+
+void mousePressed() {
+    double r = random(3);
+    if (r < 1) shapes.add(new Circle(mouseX, mouseY, random(15, 40), "#e76f51"));
+    else if (r < 2) shapes.add(new Rectangle(mouseX, mouseY, random(30, 90), random(30, 90), "#2a9d8f"));
+    else shapes.add(new Triangle(mouseX, mouseY, random(30, 90), random(30, 90), "#e9c46a"));
+}
 
 abstract class Shape {
     protected double x, y;
     protected String color;
 
-    public Shape(double x, double y, String color) {
+    Shape(double x, double y, String color) {
         this.x = x;
         this.y = y;
         this.color = color;
     }
 
-    public abstract double calculateArea();
-    public abstract void draw();
+    abstract double calculateArea();
+    abstract void draw();
 
-    // Written ONCE in the parent class, works for every child (polymorphism)
-    public void describe() {
-        World.text(x - 30, y + 70, getClass().getSimpleName() + ": " + Math.round(calculateArea()), "#333", 13);
+    // Inherited by every shape: written once, works for all
+    void wobble() {
+        x += random(-1, 1);
+        y += random(-1, 1);
     }
 }
 
 class Circle extends Shape {
-    private double radius;
+    double radius;
 
-    public Circle(double x, double y, double radius, String color) {
+    Circle(double x, double y, double radius, String color) {
         super(x, y, color);
         this.radius = radius;
     }
 
-    @Override public double calculateArea() { return Math.PI * radius * radius; }
-    @Override public void draw() { World.circle(x, y, radius, color); }
+    double calculateArea() { return PI * radius * radius; }
+
+    void draw() {
+        noStroke();
+        fill(color);
+        circle(x, y, radius * 2);
+    }
 }
 
 class Rectangle extends Shape {
-    private double width, height;
+    double w, h;
 
-    public Rectangle(double x, double y, double width, double height, String color) {
+    Rectangle(double x, double y, double w, double h, String color) {
         super(x, y, color);
-        this.width = width;
-        this.height = height;
+        this.w = w;
+        this.h = h;
     }
 
-    @Override public double calculateArea() { return width * height; }
-    @Override public void draw() { World.rect(x - width / 2, y - height / 2, width, height, color); }
+    double calculateArea() { return w * h; }
+
+    void draw() {
+        noStroke();
+        fill(color);
+        rect(x - w / 2, y - h / 2, w, h);
+    }
 }
 
 class Triangle extends Shape {
-    private double base, height;
+    double base, h;
 
-    public Triangle(double x, double y, double base, double height, String color) {
+    Triangle(double x, double y, double base, double h, String color) {
         super(x, y, color);
         this.base = base;
-        this.height = height;
+        this.h = h;
     }
 
-    @Override public double calculateArea() { return base * height / 2; }
-    @Override public void draw() {
-        World.polygon(color, x - base / 2, y + height / 2, x + base / 2, y + height / 2, x, y - height / 2);
-    }
-}
+    double calculateArea() { return base * h / 2; }
 
-public class Main {
-    public static void main(String[] args) {
-        World.background("#fbfbf8");
-        ArrayList<Shape> shapes = new ArrayList<>();
-        shapes.add(new Circle(100, 150, 50, "#e76f51"));
-        shapes.add(new Rectangle(250, 150, 110, 80, "#2a9d8f"));
-        shapes.add(new Triangle(400, 150, 110, 100, "#e9c46a"));
-        shapes.add(new Circle(520, 150, 30, "#264653"));
-
-        for (Shape s : shapes) {   // the loop doesn't know (or care) which shape it is
-            s.draw();
-            s.describe();
-            World.sleep(400);
-        }
-        // Try it: add a Square class that extends Rectangle, or a Star class.
+    void draw() {
+        noStroke();
+        fill(color);
+        triangle(x - base / 2, y + h / 2, x + base / 2, y + h / 2, x, y - h / 2);
     }
 }
+
+// Try it: create a Square class that extends Rectangle.

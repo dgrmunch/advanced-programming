@@ -1,24 +1,23 @@
-# Lesson 3 · Inheritance and polymorphism with shapes
-# Shape is abstract: it can't be drawn by itself. Each subclass knows how to draw itself.
-from world import *
-from abc import ABC, abstractmethod
-import math
+# Lesson 3 · Inheritance and polymorphism
+# Shape only says "every shape can be drawn and has an area".
+# Each subclass decides HOW. Click to add a random shape.
 
-class Shape(ABC):
+class Shape:
     def __init__(self, x, y, color):
         self.x = x
         self.y = y
         self.color = color
 
-    @abstractmethod
-    def calculate_area(self): ...
+    def calculate_area(self):
+        raise NotImplementedError
 
-    @abstractmethod
-    def draw(self): ...
+    def draw(self):
+        raise NotImplementedError
 
-    # Written ONCE in the parent class, works for every child (polymorphism)
-    def describe(self):
-        text(self.x - 30, self.y + 70, f"{type(self).__name__}: {round(self.calculate_area())}", "#333", 13)
+    # Inherited by every shape: written once, works for all
+    def wobble(self):
+        self.x += random(-1, 1)
+        self.y += random(-1, 1)
 
 class Circle(Shape):
     def __init__(self, x, y, radius, color):
@@ -26,42 +25,63 @@ class Circle(Shape):
         self.radius = radius
 
     def calculate_area(self):
-        return math.pi * self.radius ** 2
+        return PI * self.radius ** 2
 
     def draw(self):
-        circle(self.x, self.y, self.radius, self.color)
+        noStroke()
+        fill(self.color)
+        circle(self.x, self.y, self.radius * 2)
 
 class Rectangle(Shape):
-    def __init__(self, x, y, width, height, color):
+    def __init__(self, x, y, w, h, color):
         super().__init__(x, y, color)
-        self.width = width
-        self.height = height
+        self.w = w
+        self.h = h
 
     def calculate_area(self):
-        return self.width * self.height
+        return self.w * self.h
 
     def draw(self):
-        rect(self.x - self.width / 2, self.y - self.height / 2, self.width, self.height, self.color)
+        noStroke()
+        fill(self.color)
+        rect(self.x - self.w / 2, self.y - self.h / 2, self.w, self.h)
 
 class Triangle(Shape):
-    def __init__(self, x, y, base, height, color):
+    def __init__(self, x, y, base, h, color):
         super().__init__(x, y, color)
         self.base = base
-        self.height = height
+        self.h = h
 
     def calculate_area(self):
-        return self.base * self.height / 2
+        return self.base * self.h / 2
 
     def draw(self):
-        x, y, b, h = self.x, self.y, self.base, self.height
-        polygon(self.color, x - b / 2, y + h / 2, x + b / 2, y + h / 2, x, y - h / 2)
+        noStroke()
+        fill(self.color)
+        x, y, b, h = self.x, self.y, self.base, self.h
+        triangle(x - b / 2, y + h / 2, x + b / 2, y + h / 2, x, y - h / 2)
 
-background("#fbfbf8")
-shapes = [Circle(100, 150, 50, "#e76f51"), Rectangle(250, 150, 110, 80, "#2a9d8f"),
-          Triangle(400, 150, 110, 100, "#e9c46a"), Circle(520, 150, 30, "#264653")]
+shapes = []
 
-for s in shapes:  # the loop doesn't know (or care) which shape it is
-    s.draw()
-    s.describe()
-    sleep(400)
-# Try it: add a Square class that extends Rectangle, or a Star class.
+def setup():
+    size(600, 400)
+    shapes.append(Circle(120, 200, 50, "#e76f51"))
+    shapes.append(Rectangle(300, 200, 120, 80, "#2a9d8f"))
+    shapes.append(Triangle(480, 200, 110, 100, "#e9c46a"))
+
+def draw():
+    background("#fbfbf8")
+    for s in shapes:   # the loop doesn't know (or care) which shape it is
+        s.wobble()
+        s.draw()
+
+def mousePressed():
+    r = random(3)
+    if r < 1:
+        shapes.append(Circle(mouseX, mouseY, random(15, 40), "#e76f51"))
+    elif r < 2:
+        shapes.append(Rectangle(mouseX, mouseY, random(30, 90), random(30, 90), "#2a9d8f"))
+    else:
+        shapes.append(Triangle(mouseX, mouseY, random(30, 90), random(30, 90), "#e9c46a"))
+
+# Try it: create a Square class that extends Rectangle.

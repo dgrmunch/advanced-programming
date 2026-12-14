@@ -1,41 +1,47 @@
-// Lesson 1 · Plato and Aristotle: one class (the "form"), many objects (its "actualizations")
-// The class Circle is the universal idea. Each "new Circle(...)" is a concrete circle.
+// Lesson 1 · One class (the idea), many objects (the real things)
+// The class Bubble is like Plato's "form". Each new Bubble(...) is a concrete bubble.
+// Click to create a new object.
 
-class Circle {
-    double x, y, radius;
-    String color;
+Bubble[] bubbles = new Bubble[100];
+int count = 0;
 
-    Circle(double x, double y, double radius, String color) {
-        this.x = x;
-        this.y = y;
-        this.radius = radius;
-        this.color = color;
+void setup() {
+    size(600, 400);
+}
+
+void draw() {
+    background("#fffaf0");
+    for (int i = 0; i < count; i++) {
+        bubbles[i].show();
     }
+    fill(60);
+    textSize(18);
+    text("1 class, " + count + " objects. Click to create more!", 20, 30);
+}
 
-    double calculateArea() {
-        return Math.PI * radius * radius;
-    }
-
-    void draw() {
-        World.circle(x, y, radius, color);
+void mousePressed() {
+    if (count < bubbles.length) {
+        bubbles[count] = new Bubble(mouseX, mouseY);
+        count++;
     }
 }
 
-public class Main {
-    public static void main(String[] args) {
-        World.background("#fffaf0");
-        String[] palette = { "#e76f51", "#f4a261", "#e9c46a", "#2a9d8f", "#264653" };
+class Bubble {
+    double x, y, diameter;
+    double red, green, blue;
 
-        for (int i = 0; i < 15; i++) {
-            Circle c = new Circle(
-                40 + Math.random() * 520,
-                60 + Math.random() * 300,
-                10 + Math.random() * 40,
-                palette[i % palette.length]);
-            c.draw();
-            System.out.println("Object #" + (i + 1) + " -> area " + Math.round(c.calculateArea()));
-            World.sleep(150);
-        }
-        World.text(20, 30, "1 class, 15 objects", "#333", 20);
+    Bubble(double x, double y) {
+        this.x = x;
+        this.y = y;
+        this.diameter = random(20, 80);
+        this.red = random(255);
+        this.green = random(255);
+        this.blue = random(255);
+    }
+
+    void show() {
+        noStroke();
+        fill(red, green, blue, 180);
+        circle(x, y, diameter);
     }
 }

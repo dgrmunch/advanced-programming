@@ -1,40 +1,49 @@
-// Lesson 7 · Refactoring exercise: BEFORE
-// This works... but it smells: magic numbers, a "type" string and a chain of ifs.
-// Your mission: refactor it (see the "After" example) WITHOUT changing the drawing.
+import java.util.ArrayList;
+// Lesson 7 · Refactoring: BEFORE
+// It works... but it smells: magic numbers, short meaningless names,
+// a "type" string and the same chain of ifs in two places.
+// Mission: refactor it (see "After") WITHOUT changing what you see.
 
-class Shape {
-    String type;
-    double x, y, a, b;
+ArrayList<S> s = new ArrayList<>();
 
-    Shape(String type, double x, double y, double a, double b) {
-        this.type = type; this.x = x; this.y = y; this.a = a; this.b = b;
-    }
-
-    void draw() {
-        if (type.equals("circle")) {
-            World.circle(x, y, a, "#e76f51");
-        } else if (type.equals("rect")) {
-            World.rect(x - a / 2, y - b / 2, a, b, "#2a9d8f");
-        } else if (type.equals("tri")) {
-            World.polygon("#e9c46a", x - a / 2, y + b / 2, x + a / 2, y + b / 2, x, y - b / 2);
-        }
-    }
-
-    double area() {
-        if (type.equals("circle")) return 3.14159 * a * a;
-        else if (type.equals("rect")) return a * b;
-        else if (type.equals("tri")) return a * b / 2;
-        return 0;
-    }
+void setup() {
+    size(600, 400);
+    s.add(new S("c", 120, 200, 50, 0));
+    s.add(new S("r", 300, 200, 120, 80));
+    s.add(new S("t", 480, 200, 110, 100));
 }
 
-public class Main {
-    public static void main(String[] args) {
-        World.background("#fbfbf8");
-        Shape[] s = { new Shape("circle", 100, 200, 50, 0), new Shape("rect", 250, 200, 110, 80),
-                      new Shape("tri", 400, 200, 110, 100), new Shape("circle", 520, 200, 30, 0) };
-        double t = 0;
-        for (Shape x : s) { x.draw(); t += x.area(); }
-        World.text(30, 360, "Total area: " + Math.round(t), "#333", 18);
+void draw() {
+    background("#fbfbf8");
+    double t = 0;
+    for (S x : s) {
+        x.d();
+        t += x.a();
+    }
+    fill(30);
+    textSize(18);
+    text("Total area: " + round(t), 30, 370);
+}
+
+class S {
+    String k;
+    double x, y, p, q;
+
+    S(String k, double x, double y, double p, double q) {
+        this.k = k; this.x = x; this.y = y; this.p = p; this.q = q;
+    }
+
+    void d() {
+        noStroke();
+        if (k.equals("c")) { fill("#e76f51"); circle(x, y, p * 2); }
+        else if (k.equals("r")) { fill("#2a9d8f"); rect(x - p / 2, y - q / 2, p, q); }
+        else if (k.equals("t")) { fill("#e9c46a"); triangle(x - p / 2, y + q / 2, x + p / 2, y + q / 2, x, y - q / 2); }
+    }
+
+    double a() {
+        if (k.equals("c")) return 3.14159 * p * p;
+        else if (k.equals("r")) return p * q;
+        else if (k.equals("t")) return p * q / 2;
+        return 0;
     }
 }

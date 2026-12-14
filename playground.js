@@ -1,7 +1,9 @@
-/* Advanced Programming · Live playground
- * Java: compiled and run in the browser with CheerpJ (javac from tools.jar).
- * Python: run in the browser with Pyodide.
- * Both talk to the canvas through a tiny text protocol: lines that start with "@@W ".
+/* Advanced Programming · Live playground (p5 style)
+ * Students write setup() / draw() and their own classes, as in p5.js / Processing.
+ * Java: wrapped into "public class Main extends Playground { ... }", compiled with javac
+ *       inside the browser (CheerpJ) and called once per frame from JavaScript.
+ * Python: run with Pyodide; the p5 functions are available as globals.
+ * The canvas is a real p5.js canvas.
  */
 (function () {
   "use strict";
@@ -18,12 +20,14 @@
     del(k) { try { localStorage.removeItem(k); } catch (e) {} },
   };
 
-  // ---------------------------------------------------------------- state
+  // ================================================================ state
   let lessonIdx = 0, exampleIdx = 0;
   let lang = store.get("ap:lang") || "java";
-  let running = false;
+  let loadingCode = false;
+  let sketch = null;          // the running sketch: { frame(), event(type), looping }
+  let runToken = 0;
 
-  // ---------------------------------------------------------------- editor
+  // ================================================================ editor
   const editor = CodeMirror($("editor"), {
     lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false,
     matchBrackets: true, autoCloseBrackets: true,
@@ -33,19 +37,19 @@
     },
   });
   editor.on("change", () => { if (!loadingCode) store.set(key(), editor.getValue()); });
-  let loadingCode = false;
 
   const lesson = () => LESSONS[lessonIdx];
   const example = () => lesson().examples[exampleIdx];
-  const key = () => `ap:l${lesson().n}:${example().id}:${lang}`;
+  const key = () => `ap2:l${lesson().n}:${example().id}:${lang}`;
 
-  // ---------------------------------------------------------------- UI rendering
+  // ================================================================ UI
   function renderLessons() {
     const nav = $("lessons");
     nav.innerHTML = "";
     LESSONS.forEach((L, i) => {
       const b = document.createElement("button");
-      b.innerHTML = `<b>${L.n}</b>${L.title}`;
+      b.innerHTML = `<b>${L.n}</b>`;
+      b.appendChild(document.createTextNode(L.title));
       b.className = i === lessonIdx ? "active" : "";
       b.onclick = () => select(i, 0);
       nav.appendChild(b);
@@ -54,7 +58,8 @@
 
   function renderLesson() {
     const L = lesson();
-    $("lesson-title").innerHTML = `<span>Lesson ${L.n}.</span> ${L.title}`;
+    $("lesson-title").innerHTML = `<span>Lesson ${L.n}.</span> `;
+    $("lesson-title").appendChild(document.createTextNode(L.title));
     $("lesson-summary").textContent = L.summary;
     $("lesson-pdf").href = L.pdf;
     const box = $("examples");
@@ -62,7 +67,7 @@
     L.examples.forEach((ex, i) => {
       const b = document.createElement("button");
       b.className = "ex" + (i === exampleIdx ? " active" : "");
-      b.innerHTML = `<strong></strong><span></span>`;
+      b.innerHTML = "<strong></strong><span></span>";
       b.querySelector("strong").textContent = ex.title;
       b.querySelector("span").textContent = ex.desc;
       b.onclick = () => select(lessonIdx, i);
@@ -76,7 +81,6 @@
     document.querySelectorAll("#lang button").forEach((b) => {
       b.classList.toggle("active", b.dataset.lang === lang);
       b.disabled = !ex[b.dataset.lang];
-      b.title = b.disabled ? "This example is only available in " + (lang === "java" ? "Java" : "Python") : "";
     });
     loadingCode = true;
     editor.setOption("mode", lang === "java" ? "text/x-java" : "python");
@@ -85,33 +89,36 @@
     loadingCode = false;
   }
 
+  function updateHash() { history.replaceState(null, "", `#l${lesson().n}-${example().id}-${lang}`); }
+
   function select(li, ei, fromHash) {
+    stop();
     lessonIdx = li; exampleIdx = ei;
     renderLessons(); renderLesson(); renderLang();
-    if (!fromHash) history.replaceState(null, "", `#l${lesson().n}-${example().id}-${lang}`);
-    world.reset(); term.clear();
+    if (!fromHash) updateHash();
+    canvasReset();
+    term.clear();
     term.sys(`Lesson ${lesson().n} · ${example().title}. Press ▶ Run.`);
+    setStatus("Ready");
   }
 
   document.querySelectorAll("#lang button").forEach((b) => {
     b.onclick = () => {
       if (b.disabled) return;
+      stop();
       lang = b.dataset.lang; store.set("ap:lang", lang);
-      renderLang();
-      history.replaceState(null, "", `#l${lesson().n}-${example().id}-${lang}`);
+      renderLang(); updateHash();
     };
   });
   $("reset").onclick = () => {
-    if (!confirmReset()) return;
+    if (editor.getValue() !== example()[lang] && !window.confirm("Discard your changes and restore the original example?")) return;
     store.del(key()); renderLang();
   };
-  function confirmReset() {
-    return editor.getValue() === example()[lang] || window.confirm("Discard your changes and restore the original example?");
-  }
   $("run").onclick = () => run();
+  $("stop").onclick = () => { stop(); setStatus("Stopped"); };
   $("clear-console").onclick = () => term.clear();
 
-  // ---------------------------------------------------------------- console
+  // ================================================================ console
   const term = {
     el: $("term"),
     clear() { this.el.innerHTML = ""; },
@@ -120,102 +127,107 @@
       if (cls) span.className = cls;
       span.textContent = text + "\n";
       this.el.appendChild(span);
+      if (this.el.childNodes.length > 500) this.el.removeChild(this.el.firstChild);
       this.el.scrollTop = this.el.scrollHeight;
     },
     out(t) { this.write(t); }, err(t) { this.write(t, "err"); }, sys(t) { this.write(t, "sys"); },
   };
-
   function setStatus(text, state) {
     $("status").textContent = text;
     $("dot").className = "dot" + (state ? " " + state : "");
   }
 
-  // ---------------------------------------------------------------- world (canvas + player)
-  const world = (function () {
-    const canvas = $("world");
-    const ctx = canvas.getContext("2d");
-    let W = 600, H = 400, bg = "#ffffff";
-    let scene = [], queue = [], pumping = false, generation = 0;
-
-    function resize() {
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = W * dpr; canvas.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    function render() {
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      for (const c of scene) draw(c);
-    }
-    function draw(c) {
-      const a = c.args;
-      switch (c.op) {
-        case "circle":
-          ctx.beginPath(); ctx.arc(+a[0], +a[1], Math.max(0, +a[2]), 0, Math.PI * 2);
-          ctx.fillStyle = a[3]; ctx.fill(); break;
-        case "rect":
-          ctx.fillStyle = a[4]; ctx.fillRect(+a[0], +a[1], +a[2], +a[3]); break;
-        case "line":
-          ctx.beginPath(); ctx.moveTo(+a[0], +a[1]); ctx.lineTo(+a[2], +a[3]);
-          ctx.strokeStyle = a[4]; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.stroke(); break;
-        case "polygon": {
-          ctx.beginPath();
-          for (let i = 1; i + 1 < a.length; i += 2) (i === 1 ? ctx.moveTo : ctx.lineTo).call(ctx, +a[i], +a[i + 1]);
-          ctx.closePath(); ctx.fillStyle = a[0]; ctx.fill(); break;
-        }
-        case "text": {
-          const txt = a.slice(4).join("|");
-          const mono = / {2,}/.test(txt);
-          ctx.font = `${+a[2] || 16}px ${mono ? '"JetBrains Mono", monospace' : "Inter, system-ui, sans-serif"}`;
-          ctx.fillStyle = a[3]; ctx.textBaseline = "alphabetic";
-          ctx.fillText(txt, +a[0], +a[1]); break;
-        }
-      }
-    }
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    async function pump() {
-      if (pumping) return;
-      pumping = true;
-      const gen = generation;
-      while (queue.length && gen === generation) {
-        const c = queue.shift();
-        if (c.op === "sleep") { render(); await wait(Math.min(5000, Math.max(0, +c.args[0]))); continue; }
-        if (c.op === "clear") scene = [];
-        else if (c.op === "bg") bg = c.args[0];
-        else if (c.op === "size") { W = Math.max(50, Math.min(2000, +c.args[0])); H = Math.max(50, Math.min(2000, +c.args[1])); resize(); }
-        else scene.push(c);
-      }
-      if (gen === generation) render();
-      pumping = false;
-      if (queue.length) pump();
-    }
-
-    function decode(s) {
-      return s.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-    }
-
-    return {
-      reset() {
-        generation++; queue = []; scene = []; bg = "#ffffff"; W = 600; H = 400; pumping = false;
-        resize(); render();
-      },
-      command(line) {
-        const parts = decode(line).split("|");
-        queue.push({ op: parts[0], args: parts.slice(1) });
-        pump();
-      },
-      idle() { return new Promise(async (r) => { while (queue.length || pumping) await wait(50); r(); }); },
+  // ================================================================ p5 canvas
+  let P = null;                       // the p5 instance
+  const input = { pmx: 0, pmy: 0 };
+  let canvasFocused = false;
+  new p5((p) => {
+    p.setup = () => {
+      p.createCanvas(600, 400);
+      p.pixelDensity(Math.min(2, window.devicePixelRatio || 1));
+      p.noLoop();
+      P = p;
+      canvasReset();
     };
-  })();
+    const inside = () => p.mouseX >= 0 && p.mouseY >= 0 && p.mouseX <= p.width && p.mouseY <= p.height;
+    p.mousePressed = () => { if (sketch && inside()) sketch.event("mousePressed"); };
+    p.mouseReleased = () => { if (sketch && inside()) sketch.event("mouseReleased"); };
+    p.keyPressed = (e) => {
+      if (!sketch || !canvasFocused) return;
+      sketch.event("keyPressed");
+      return false;
+    };
+  }, $("stage"));
 
-  // Lines coming from the program: drawing commands go to the world, the rest to the console
-  function handleLine(line, isErr) {
-    if (line.startsWith("@@W ")) world.command(line.slice(4));
-    else if (isErr) term.err(line);
-    else term.out(line);
+  // the keyboard goes to the sketch only after clicking on the canvas (typing in the editor stays safe)
+  document.addEventListener("mousedown", (e) => {
+    canvasFocused = $("stage").contains(e.target);
+    $("stage").classList.toggle("focused", canvasFocused);
+  });
+
+  function canvasReset() {
+    if (!P) return;
+    P.resizeCanvas(600, 400);
+    P.resetMatrix();
+    P.fill(255); P.stroke(0); P.strokeWeight(1);
+    P.textSize(16); P.textFont("Inter"); P.textAlign(P.LEFT, P.BASELINE);
+    P.rectMode(P.CORNER); P.ellipseMode(P.CENTER); P.angleMode(P.RADIANS);
+    P.background(255);
+  }
+  function textAlign(a) {
+    const m = { left: P.LEFT, center: P.CENTER, right: P.RIGHT };
+    P.textAlign(m[String(a).toLowerCase()] || P.LEFT, P.BASELINE);
+  }
+  function resize(w, h) {
+    w = Math.max(50, Math.min(1600, +w || 600)); h = Math.max(50, Math.min(1200, +h || 400));
+    if (w !== P.width || h !== P.height) P.resizeCanvas(w, h);
   }
 
-  // ---------------------------------------------------------------- Python (Pyodide)
+  // Helpers used by the Python runtime (playground.py)
+  window._apResize = (w, h) => resize(w, h);
+  window._apTextAlign = (a) => textAlign(a);
+  window._apNoLoop = () => { if (sketch) sketch.looping = false; else pendingNoLoop = true; };
+  window._apLoop = () => { if (sketch) sketch.looping = true; };
+  let pendingNoLoop = false;
+
+  // ================================================================ animation loop
+  let fps = 60;
+  function startLoop(sk) {
+    sketch = sk;
+    if (pendingNoLoop) { sk.looping = false; pendingNoLoop = false; }
+    let frame = 0, last = 0, busy = false;
+    const token = runToken;
+    setStatus("Running", "ok");
+    const tick = async (t) => {
+      if (token !== runToken) return;
+      requestAnimationFrame(tick);
+      if (busy || !sk.looping || t - last < 1000 / fps - 2) return;
+      last = t; busy = true;
+      frame++;
+      try {
+        P.resetMatrix();
+        await sk.frame(frame);
+        input.pmx = P.mouseX; input.pmy = P.mouseY;
+      } catch (e) {
+        fail(e);
+      }
+      busy = false;
+    };
+    requestAnimationFrame(tick);
+  }
+  function stop() {
+    runToken++;
+    sketch = null;
+    pendingNoLoop = false;
+    $("run").disabled = false;
+  }
+  function fail(e) {
+    term.err(typeof e === "string" ? e : String(e && e.message ? e.message : e));
+    stop();
+    setStatus("Stopped with an error", "bad");
+  }
+
+  // ================================================================ Python (Pyodide)
   let pyodidePromise = null;
   function loadScript(src) {
     return new Promise((res, rej) => {
@@ -229,38 +241,64 @@
       pyodidePromise = (async () => {
         await loadScript(PYODIDE_URL + "pyodide.js");
         const py = await loadPyodide({ indexURL: PYODIDE_URL });
-        py.FS.writeFile("/home/pyodide/world.py", RUNTIME.python);
+        py.FS.writeFile("/home/pyodide/playground.py", RUNTIME.python);
+        py.setStdout({ batched: (l) => term.out(l) });
+        py.setStderr({ batched: (l) => term.out(l) });
         return py;
       })();
       pyodidePromise.catch(() => { pyodidePromise = null; });
     }
     return pyodidePromise;
   }
-
-  async function runPython(code) {
-    setStatus("Loading Python…", "busy");
-    const py = await getPyodide();
-    setStatus("Running…", "busy");
-    py.setStdout({ batched: (l) => handleLine(l, false) });
-    py.setStderr({ batched: (l) => handleLine(l, false) }); // unittest writes its report to stderr
-    py.runPython("import sys\nfor _m in ('world',):\n    sys.modules.pop(_m, None)");
-    const globals = py.globals.get("dict")();
-    globals.set("__name__", "__main__");
-    try {
-      await py.runPythonAsync(code, { globals, filename: "main.py" });
-      return true;
-    } catch (e) {
-      const msg = String(e.message || e).split("\n");
-      // Hide Pyodide's internal frames, keep the student's part of the traceback
-      const start = msg.findIndex((l) => l.includes('File "main.py"'));
-      term.err((start > 0 ? ["Traceback (most recent call last):"].concat(msg.slice(start)) : msg).join("\n").trim());
-      return false;
-    } finally {
-      globals.destroy();
-    }
+  function pyError(e) {
+    const lines = String(e && e.message ? e.message : e).split("\n");
+    const start = lines.findIndex((l) => l.includes('File "main.py"'));
+    const kept = start >= 0 ? ["Traceback (most recent call last):"].concat(lines.slice(start)) : lines;
+    return kept.join("\n").trim();
   }
 
-  // ---------------------------------------------------------------- Java (CheerpJ)
+  async function runPython(code, token) {
+    setStatus("Loading Python…", "busy");
+    const py = await getPyodide();
+    if (token !== runToken) return;
+    py.runPython("import sys\nsys.modules.pop('playground', None)");
+    const g = py.globals.get("dict")();
+    g.set("__name__", "__main__");
+    window._apGlobals = () => g;
+    window._apP5 = P;
+    const setInputs = (frame) => {
+      g.set("width", P.width); g.set("height", P.height);
+      g.set("mouseX", P.mouseX); g.set("mouseY", P.mouseY);
+      g.set("pmouseX", input.pmx); g.set("pmouseY", input.pmy);
+      g.set("mouseIsPressed", !!P.mouseIsPressed); g.set("key", String(P.key || ""));
+      if (frame !== undefined) g.set("frameCount", frame);
+    };
+    py.runPython("from playground import *", { globals: g });
+    g.set("frameCount", 0);
+    setInputs();
+    const sk = { looping: true };
+    const call = (name) => {
+      const f = g.get(name);
+      if (f) { try { f(); } finally { if (f.destroy) f.destroy(); } }
+    };
+    try {
+      await py.runPythonAsync(code, { globals: g, filename: "main.py" });
+      call("setup");
+    } catch (e) { fail(pyError(e)); return; }
+    if (token !== runToken) return;
+    sk.frame = (frame) => {
+      setInputs(frame);
+      try { call("draw"); } catch (e) { throw pyError(e); }
+    };
+    sk.event = (type) => {
+      setInputs();
+      try { call(type); } catch (e) { fail(pyError(e)); }
+    };
+    if (!g.has("draw")) sk.looping = false;
+    startLoop(sk);
+  }
+
+  // ================================================================ Java (CheerpJ)
   let cheerpjPromise = null, javaRun = 0;
   function getCheerpJ() {
     if (!cheerpjPromise) {
@@ -274,91 +312,131 @@
     return cheerpjPromise;
   }
 
-  // CheerpJ prints System.out / System.err into <pre id="console">. We read it line by line.
+  // CheerpJ prints System.out / System.err into <pre id="console">; we forward it line by line.
   const cjConsole = $("console");
-  let cjOffset = 0, cjPartial = "", cjSink = null;
+  let cjOffset = 0, cjPartial = "", cjSink = (l) => term.out(l);
   new MutationObserver(() => {
     const all = cjConsole.textContent;
     if (all.length < cjOffset) cjOffset = 0;
     const chunk = all.slice(cjOffset);
     cjOffset = all.length;
-    if (!cjSink) return;
     const lines = (cjPartial + chunk).split("\n");
     cjPartial = lines.pop();
     lines.forEach((l) => cjSink(l.replace(/\r$/, "")));
   }).observe(cjConsole, { childList: true, subtree: true, characterData: true });
-  function flushCj() { if (cjPartial && cjSink) cjSink(cjPartial); cjPartial = ""; }
+  const settle = () => new Promise((r) => setTimeout(r, 80));
 
   function toolsJarPath() {
-    const url = new URL("tools.jar", window.location.href);
-    return "/app" + decodeURIComponent(url.pathname);
+    return "/app" + decodeURIComponent(new URL("tools.jar", window.location.href).pathname);
   }
 
-  async function runJava(code) {
-    if (!/public\s+class\s+Main\b/.test(code)) {
-      term.err("Your program needs a  public class Main  with a  public static void main(String[] args)  method.");
-      return false;
+  // Processing style: the student's code becomes the body of a class. Imports move to the top,
+  // on the same line, so that error line numbers match the editor.
+  function wrapJava(code) {
+    const imports = [];
+    const lines = code.split("\n").map((l) => {
+      if (/^\s*import\s+[\w.*]+\s*;\s*$/.test(l)) { imports.push(l.trim()); return ""; }
+      return l;
+    });
+    return imports.join(" ") + " public class Main extends Playground { " + lines.join("\n") + "\n}\n";
+  }
+
+  function runOps(str, sk) {
+    if (!str) return;
+    const ops = String(str).split("\u001e");
+    for (const raw of ops) {
+      if (!raw) continue;
+      const a = raw.split("\u001f");
+      const op = a.shift();
+      const nums = () => a.map(Number);
+      switch (op) {
+        case "size": resize(+a[0], +a[1]); break;
+        case "background": case "fill": case "stroke":
+          if (a.length === 1 && isNaN(+a[0])) P[op](a[0]); else P[op](...nums());
+          break;
+        case "noFill": case "noStroke": case "push": case "pop": P[op](); break;
+        case "strokeWeight": case "circle": case "ellipse": case "rect": case "square": case "line": case "point":
+        case "triangle": case "quad": case "arc": case "translate": case "rotate": case "scale": case "textSize":
+          P[op](...nums()); break;
+        case "text": P.text(a[0], +a[1], +a[2]); break;
+        case "textAlign": textAlign(a[0]); break;
+        case "frameRate": fps = Math.max(1, Math.min(60, +a[0])); break;
+        case "stop": sk.looping = false; break;
+        case "error": throw a.join(" ");
+      }
     }
-    setStatus("Loading Java (first time takes a while)…", "busy");
+  }
+
+  function cleanJavacLine(l) {
+    return l.replace(/^\/str\/Main\.java:(\d+):/, "Line $1:").replace(/\/str\/Main\.java/g, "your code");
+  }
+
+  async function runJava(code, token) {
+    setStatus("Loading Java (the first time takes a while)…", "busy");
     await getCheerpJ();
+    if (token !== runToken) return;
     const n = ++javaRun;
     const out = `/files/run${n}/`;
     const enc = new TextEncoder();
-    cheerpjAddStringFile(`/str/Main.java`, enc.encode(code));
-    cheerpjAddStringFile(`/str/World.java`, enc.encode(RUNTIME.java));
+    cheerpjAddStringFile("/str/Main.java", enc.encode(wrapJava(code)));
+    cheerpjAddStringFile("/str/Playground.java", enc.encode(RUNTIME.java));
 
-    let compileOutput = [];
-    cjSink = (l) => compileOutput.push(l);
+    const compileLog = [];
+    cjSink = (l) => compileLog.push(l);
     setStatus("Compiling…", "busy");
-    const cp = toolsJarPath() + ":" + out;
-    const compiled = await cheerpjRunMain("com.sun.tools.javac.Main", cp,
-      "/str/Main.java", "/str/World.java", "-d", out, "-encoding", "UTF-8");
-    await new Promise((r) => setTimeout(r, 50));
-    flushCj();
-    if (compiled !== 0) {
-      cjSink = null;
-      term.err("Compilation failed:");
-      compileOutput.forEach((l) => term.err(l.replace("/str/", "")));
-      return false;
+    const status = await cheerpjRunMain("com.sun.tools.javac.Main", toolsJarPath() + ":" + out,
+      "/str/Main.java", "/str/Playground.java", "-d", out, "-encoding", "UTF-8", "-nowarn");
+    await settle();
+    cjSink = (l) => term.out(l);
+    if (token !== runToken) return;
+    if (status !== 0) {
+      term.err("Your code doesn't compile yet:");
+      compileLog.filter((l) => l.trim()).forEach((l) => term.err(cleanJavacLine(l)));
+      setStatus("Compilation error", "bad");
+      return;
     }
-    compileOutput.filter((l) => l.trim()).forEach((l) => term.sys(l.replace("/str/", "")));
 
-    setStatus("Running…", "busy");
-    let sawException = false;
-    cjSink = (l) => {
-      if (/^Exception in thread|^\s+at |^Caused by:/.test(l)) { sawException = true; term.err(l); }
-      else handleLine(l, false);
-    };
-    const exit = await cheerpjRunMain("Main", out);
-    await new Promise((r) => setTimeout(r, 100));
-    flushCj();
-    cjSink = null;
-    return exit === 0 && !sawException;
-  }
-
-  // ---------------------------------------------------------------- run
-  async function run() {
-    if (running) return;
-    running = true;
-    $("run").disabled = true;
-    world.reset(); term.clear();
-    const code = editor.getValue();
-    const t0 = performance.now();
-    let ok = false;
+    setStatus("Starting…", "busy");
+    const lib = await cheerpjRunLibrary(out);
+    const Main = await lib.Main;
+    const obj = await new Main();
+    const sk = { looping: true };
     try {
-      ok = lang === "java" ? await runJava(code) : await runPython(code);
-    } catch (e) {
-      term.err(String(e && e.message ? e.message : e));
-    }
-    setStatus(ok ? "Playing…" : "Finished with errors", ok ? "busy" : "bad");
-    await world.idle();
-    const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    setStatus(ok ? `Done in ${secs}s` : "Finished with errors", ok ? "ok" : "bad");
-    running = false;
-    $("run").disabled = false;
+      runOps(await obj._setup(), sk);
+    } catch (e) { await settle(); fail(e); return; }
+    if (token !== runToken) return;
+    sk.frame = async (frame) => {
+      const ops = await obj._frame(P.mouseX, P.mouseY, input.pmx, input.pmy, !!P.mouseIsPressed, frame);
+      runOps(ops, sk);
+    };
+    sk.event = async (type) => {
+      try { runOps(await obj._event(type, P.mouseX, P.mouseY, String(P.key || "")), sk); }
+      catch (e) { fail(e); }
+    };
+    if (!/\bvoid\s+draw\s*\(/.test(code)) sk.looping = false;
+    startLoop(sk);
   }
 
-  // ---------------------------------------------------------------- start
+  // ================================================================ run
+  async function run() {
+    stop();
+    const token = runToken;
+    $("run").disabled = true;
+    fps = 60;
+    canvasReset();
+    term.clear();
+    const code = editor.getValue();
+    try {
+      if (lang === "java") await runJava(code, token);
+      else await runPython(code, token);
+    } catch (e) {
+      if (token === runToken) fail(e);
+    } finally {
+      if (token === runToken) $("run").disabled = false;
+    }
+  }
+
+  // ================================================================ start
   function fromHash() {
     const m = /^#l(\d+)-([\w]+)-(java|python)$/.exec(location.hash);
     if (!m) return false;
@@ -370,5 +448,6 @@
     return true;
   }
   window.addEventListener("hashchange", fromHash);
-  if (!fromHash()) select(0, 0);
+  const boot = () => { if (!P) return setTimeout(boot, 30); if (!fromHash()) select(0, 0); };
+  boot();
 })();

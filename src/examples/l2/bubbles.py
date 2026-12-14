@@ -1,17 +1,15 @@
-# Lesson 2 · Lists, encapsulation and class (static) attributes
-# A class attribute (created) is shared by ALL bubbles.
-from world import *
-import random
+# Lesson 2 · Lists and encapsulation
+# Each Bubble keeps its data "private" (a leading underscore) and offers methods to use it.
+# The list grows and shrinks while the program runs.
 
 class Bubble:
-    created = 0  # shared by all instances
+    created = 0   # a class attribute: shared by ALL bubbles (Python's "static")
 
-    def __init__(self, x, color):
+    def __init__(self, x):
         self._x = x
-        self._y = 420
-        self._radius = 8 + random.random() * 22
-        self._speed = 2 + random.random() * 5
-        self._color = color
+        self._y = height + 30
+        self._diameter = random(15, 50)
+        self._speed = random(1, 4)
         Bubble.created += 1
 
     def rise(self):
@@ -20,25 +18,31 @@ class Bubble:
     def get_y(self):
         return self._y
 
-    def draw(self):
-        circle(self._x, self._y, self._radius, self._color)
+    def show(self):
+        noFill()
+        stroke(180, 230, 255)
+        strokeWeight(2)
+        circle(self._x, self._y, self._diameter)
 
-    def __str__(self):  # Python's version of toString()
+    def __str__(self):   # Python's toString()
         return f"Bubble at ({round(self._x)}, {round(self._y)})"
 
-background("#0b2a45")
 bubbles = []
-colors = ["rgba(120,200,255,0.7)", "rgba(180,255,220,0.7)", "rgba(255,255,255,0.6)"]
 
-for frame in range(120):
-    if frame % 4 == 0:
-        bubbles.append(Bubble(30 + random.random() * 540, colors[frame % 3]))
-    clear()
+def setup():
+    size(600, 400)
+
+def draw():
+    global bubbles
+    background("#0b2a45")
+    if frameCount % 5 == 0:
+        bubbles.append(Bubble(random(width)))
     for b in bubbles:
         b.rise()
-        b.draw()
+        b.show()
     bubbles = [b for b in bubbles if b.get_y() >= -40]
-    text(15, 25, f"Alive: {len(bubbles)}   Created: {Bubble.created}", "white")
-    sleep(40)
 
-print(bubbles[0])
+    noStroke()
+    fill(255)
+    textSize(16)
+    text(f"Alive: {len(bubbles)}   Created: {Bubble.created}", 15, 25)

@@ -1,29 +1,33 @@
-# Lesson 1 · Plato and Aristotle: one class (the "form"), many objects (its "actualizations")
-# The class Circle is the universal idea. Each Circle(...) is a concrete circle.
-from world import *
-import math, random
+# Lesson 1 · One class (the idea), many objects (the real things)
+# The class Bubble is like Plato's "form". Each Bubble(...) is a concrete bubble.
+# Click to create a new object.
 
-class Circle:
-    def __init__(self, x, y, radius, color):
+class Bubble:
+    def __init__(self, x, y):
         self.x = x
         self.y = y
-        self.radius = radius
-        self.color = color
+        self.diameter = random(20, 80)
+        self.red = random(255)
+        self.green = random(255)
+        self.blue = random(255)
 
-    def calculate_area(self):
-        return math.pi * self.radius ** 2
+    def show(self):
+        noStroke()
+        fill(self.red, self.green, self.blue, 180)
+        circle(self.x, self.y, self.diameter)
 
-    def draw(self):
-        circle(self.x, self.y, self.radius, self.color)
+bubbles = []
 
-background("#fffaf0")
-palette = ["#e76f51", "#f4a261", "#e9c46a", "#2a9d8f", "#264653"]
+def setup():
+    size(600, 400)
 
-for i in range(15):
-    c = Circle(40 + random.random() * 520, 60 + random.random() * 300,
-               10 + random.random() * 40, palette[i % len(palette)])
-    c.draw()
-    print(f"Object #{i + 1} -> area {round(c.calculate_area())}")
-    sleep(150)
+def draw():
+    background("#fffaf0")
+    for b in bubbles:
+        b.show()
+    fill(60)
+    textSize(18)
+    text(f"1 class, {len(bubbles)} objects. Click to create more!", 20, 30)
 
-text(20, 30, "1 class, 15 objects", "#333", 20)
+def mousePressed():
+    bubbles.append(Bubble(mouseX, mouseY))

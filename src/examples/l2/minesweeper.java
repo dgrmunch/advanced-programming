@@ -1,61 +1,69 @@
-// Lesson 2 · Two-dimensional arrays: a Minesweeper board
-// The board is an int[][] where 1 = mine and 0 = empty.
-// For each empty square we count the neighboring mines.
+// Lesson 2 · Two-dimensional arrays: Minesweeper
+// The board is an int[][]: 1 = mine, 0 = empty. Click a square to open it.
 
-class Minesweeper {
-    private int[][] board;
-    private int rows, columns;
+int rows = 8, columns = 12, size = 40;
+int[][] board = new int[rows][columns];
+boolean[][] open = new boolean[rows][columns];
+boolean gameOver = false;
 
-    public Minesweeper(int rows, int columns) {
-        this.rows = rows;
-        this.columns = columns;
-        this.board = new int[rows][columns];
-        placeMines();
-    }
-
-    private void placeMines() {
-        for (int i = 0; i < rows; i++) {
-            for (int j = 0; j < columns; j++) {
-                board[i][j] = (Math.random() < 0.2) ? 1 : 0; // 20% chance of a mine
-            }
-        }
-    }
-
-    private int countNeighbors(int i, int j) {
-        int count = 0;
-        for (int di = -1; di <= 1; di++) {
-            for (int dj = -1; dj <= 1; dj++) {
-                int r = i + di, c = j + dj;
-                if (r >= 0 && r < rows && c >= 0 && c < columns && board[r][c] == 1) count++;
-            }
-        }
-        return count;
-    }
-
-    public void draw() {
-        int size = 40;
-        for (int i = 0; i < rows; i++) {
-            for (int j = 0; j < columns; j++) {
-                double x = 50 + j * size, y = 30 + i * size;
-                if (board[i][j] == 1) {
-                    World.rect(x, y, size - 2, size - 2, "#f2d7d5");
-                    World.circle(x + size / 2 - 1, y + size / 2 - 1, 10, "black");
-                } else {
-                    World.rect(x, y, size - 2, size - 2, "#dfe7ef");
-                    int n = countNeighbors(i, j);
-                    if (n > 0) World.text(x + 14, y + 26, n, "#2f5d8a", 16);
-                }
-                World.sleep(15);
-            }
+void setup() {
+    size(columns * size + 60, rows * size + 80);
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < columns; j++) {
+            board[i][j] = (random(1) < 0.15) ? 1 : 0;   // 15% chance of a mine
         }
     }
 }
 
-public class Main {
-    public static void main(String[] args) {
-        World.background("white");
-        Minesweeper game = new Minesweeper(8, 12);
-        game.draw();
-        // Try it: change the size of the board or the probability of a mine.
+void draw() {
+    background(255);
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < columns; j++) {
+            double x = 30 + j * size, y = 50 + i * size;
+            noStroke();
+            if (!open[i][j]) {
+                fill("#9fb3c8");
+                rect(x, y, size - 2, size - 2, 4);
+            } else if (board[i][j] == 1) {
+                fill("#f2d7d5");
+                rect(x, y, size - 2, size - 2, 4);
+                fill(0);
+                circle(x + size / 2 - 1, y + size / 2 - 1, 18);
+            } else {
+                fill("#eef2f6");
+                rect(x, y, size - 2, size - 2, 4);
+                int n = countNeighbors(i, j);
+                if (n > 0) {
+                    fill("#2f5d8a");
+                    textAlign("center");
+                    textSize(18);
+                    text(n, x + size / 2, y + 26);
+                }
+            }
+        }
     }
+    fill(gameOver ? "#d64545" : "#333");
+    textAlign("left");
+    textSize(18);
+    text(gameOver ? "BOOM! Press Run to play again." : "Click a square", 30, 32);
+}
+
+void mousePressed() {
+    int j = floor((mouseX - 30) / size);
+    int i = floor((mouseY - 50) / size);
+    if (!gameOver && i >= 0 && i < rows && j >= 0 && j < columns) {
+        open[i][j] = true;
+        if (board[i][j] == 1) gameOver = true;
+    }
+}
+
+int countNeighbors(int i, int j) {
+    int count = 0;
+    for (int di = -1; di <= 1; di++) {
+        for (int dj = -1; dj <= 1; dj++) {
+            int r = i + di, c = j + dj;
+            if (r >= 0 && r < rows && c >= 0 && c < columns && board[r][c] == 1) count++;
+        }
+    }
+    return count;
 }

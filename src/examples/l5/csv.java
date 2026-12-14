@@ -1,74 +1,82 @@
-// Lesson 5 · Saving objects to a CSV file, loading them back, and drawing a chart
+// Lesson 5 · Saving objects to a CSV file and loading them back
 // In the browser, Java has a small virtual disk: files are saved under /files/
 import java.io.*;
 import java.nio.file.*;
 import java.util.ArrayList;
 
-class Employee {
+ArrayList<Employee> loaded = new ArrayList<>();
+
+void setup() {
+    size(600, 400);
+    Path path = Paths.get("/files/employees.csv");
+
+    // 1. Save some objects, one per line
+    ArrayList<Employee> employees = new ArrayList<>();
+    employees.add(new Employee("Pedro", 1500));
+    employees.add(new Employee("Maria", 1800));
+    employees.add(new Employee("Juan", 1700));
+    employees.add(new Employee("Ana", 2100));
+
+    try (BufferedWriter writer = Files.newBufferedWriter(path)) {
+        for (Employee e : employees) {
+            writer.write(e.toCsv());
+            writer.newLine();
+        }
+        println("Saved " + employees.size() + " employees");
+    } catch (IOException e) {
+        println("Error saving: " + e.getMessage());
+    }
+
+    // 2. Load them into NEW objects (to prove they came from the file)
+    try (BufferedReader reader = Files.newBufferedReader(path)) {
+        String line;
+        while ((line = reader.readLine()) != null) {
+            println("Read: " + line);
+            loaded.add(Employee.fromCsv(line));
+        }
+    } catch (IOException e) {
+        println("Error loading: " + e.getMessage());
+    }
+}
+
+void draw() {
+    background(255);
+    fill(30);
+    textSize(18);
+    text("Salaries loaded from employees.csv", 30, 35);
+    for (int i = 0; i < loaded.size(); i++) {
+        Employee e = loaded.get(i);
+        double h = min(e.getSalary() / 8, frameCount * 4);   // bars grow
+        double x = 60 + i * 130;
+        noStroke();
+        fill("#4c7bd9");
+        rect(x, 340 - h, 80, h);
+        fill(30);
+        textSize(14);
+        textAlign("center");
+        text(e.getName(), x + 40, 365);
+        text(round(e.getSalary()) + " EUR", x + 40, 330 - h);
+        textAlign("left");
+    }
+}
+
+static class Employee {
     private String name;
     private double salary;
 
-    public Employee(String name, double salary) {
+    Employee(String name, double salary) {
         this.name = name;
         this.salary = salary;
     }
 
-    public String getName() { return name; }
-    public double getSalary() { return salary; }
+    String getName() { return name; }
+    double getSalary() { return salary; }
 
-    public String toCsv() { return name + "," + salary; }
+    String toCsv() { return name + "," + salary; }
 
-    public static Employee fromCsv(String line) {
+    // static: we call it when the object doesn't exist yet
+    static Employee fromCsv(String line) {
         String[] parts = line.split(",");
         return new Employee(parts[0], Double.parseDouble(parts[1]));
-    }
-}
-
-public class Main {
-    public static void main(String[] args) {
-        Path path = Paths.get("/files/employees.csv");
-
-        // 1. Save
-        ArrayList<Employee> employees = new ArrayList<>();
-        employees.add(new Employee("Pedro", 1500));
-        employees.add(new Employee("Maria", 1800));
-        employees.add(new Employee("Juan", 1700));
-        employees.add(new Employee("Ana", 2100));
-
-        try (BufferedWriter w = Files.newBufferedWriter(path)) {
-            for (Employee e : employees) {
-                w.write(e.toCsv());
-                w.newLine();
-            }
-            System.out.println("Saved " + employees.size() + " employees to " + path);
-        } catch (IOException e) {
-            System.out.println("Error saving: " + e.getMessage());
-        }
-
-        // 2. Load (into a NEW list, to prove the data came from the file)
-        ArrayList<Employee> loaded = new ArrayList<>();
-        try (BufferedReader r = Files.newBufferedReader(path)) {
-            String line;
-            while ((line = r.readLine()) != null) {
-                System.out.println("Read line: " + line);
-                loaded.add(Employee.fromCsv(line));
-            }
-        } catch (IOException e) {
-            System.out.println("Error loading: " + e.getMessage());
-        }
-
-        // 3. Draw a bar chart with the loaded objects
-        World.background("white");
-        World.text(30, 35, "Salaries loaded from employees.csv", "#333", 18);
-        for (int i = 0; i < loaded.size(); i++) {
-            Employee e = loaded.get(i);
-            double h = e.getSalary() / 8;
-            double x = 60 + i * 130;
-            World.rect(x, 340 - h, 80, h, "#4c7bd9");
-            World.text(x, 365, e.getName(), "#333", 14);
-            World.text(x + 10, 330 - h, String.format("$%.0f", e.getSalary()), "#333", 13);
-            World.sleep(300);
-        }
-        // Try it: add a line to the CSV by hand in the code and reload it.
     }
 }

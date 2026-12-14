@@ -1,6 +1,6 @@
-# Lesson 4 · Exceptions: a bank account that refuses bad operations
-# Each operation is drawn as a bar. Rejected operations appear in red with their message.
-from world import *
+# Lesson 4 · Exceptions: a bank account that says "no"
+# Click the green button to deposit 50, the red one to withdraw 120.
+# If there isn't enough money, the account RAISES an exception and we CATCH it.
 
 class InsufficientBalanceError(Exception):
     pass
@@ -19,41 +19,47 @@ class BankAccount:
 
     def withdraw(self, amount):
         if amount > self._balance:
-            raise InsufficientBalanceError(f"Can't withdraw {amount}, balance is {self._balance}")
+            raise InsufficientBalanceError(f"you only have {round(self._balance)} EUR")
         self._balance -= amount
 
-step = 0
+account = BankAccount(100)
+message, message_color = "Try to withdraw more than you have!", "#333"
 
-def draw_step(label, balance, error=None):
-    global step
-    x = 30 + step * 70
-    h = balance / 2
-    rect(x, 330 - h, 50, h, "#2a9d8f" if error is None else "#cccccc")
-    text(x, 350, label, "#333", 12)
-    text(x, 320 - h, int(balance), "#333", 12)
-    if error:
-        text(x + 8, 300 - h, "X", "#d64545", 30)
-        text(30, 40 + step * 4, error, "#d64545", 13)
-    step += 1
-    sleep(500)
+def setup():
+    size(600, 400)
 
-background("white")
-line(20, 330, 580, 330, "#999")
-account = BankAccount(200)
+def button(x, y, color, label):
+    fill(color)
+    rect(x, y, 200, 50, 10)
+    fill(255)
+    textSize(18)
+    textAlign("center")
+    text(label, x + 100, y + 32)
 
-for op in [+150, -100, -500, +50, 0, -200, +300]:
-    label = f"{op:+d}"
-    try:
-        if op < 0:
-            account.withdraw(-op)
-        else:
-            account.deposit(op)        # a deposit of 0 is not allowed
-        draw_step(label, account.get_balance())
-    except InsufficientBalanceError as e:
-        print("Rejected:", e)
-        draw_step(label, account.get_balance(), str(e))
-    except ValueError as e:
-        print("Invalid:", e)
-        draw_step(label, account.get_balance(), str(e))
-    finally:
-        print(f"Balance after {label}: {account.get_balance()}")
+def draw():
+    background(255)
+    noStroke()
+    fill("#2a9d8f")
+    rect(60, 320 - account.get_balance(), 120, account.get_balance())
+    fill(30)
+    textSize(28)
+    textAlign("center")
+    text(f"{round(account.get_balance())} EUR", 120, 360)
+    button(260, 120, "#2e9d5b", "Deposit 50")
+    button(260, 200, "#d64545", "Withdraw 120")
+    fill(message_color)
+    textSize(15)
+    textAlign("left")
+    text(message, 260, 300)
+
+def mousePressed():
+    global message, message_color
+    if 260 < mouseX < 460 and 120 < mouseY < 170:
+        account.deposit(50)
+        message, message_color = "Deposit OK", "#2e9d5b"
+    if 260 < mouseX < 460 and 200 < mouseY < 250:
+        try:
+            account.withdraw(120)
+            message, message_color = "Withdrawal OK", "#2e9d5b"
+        except InsufficientBalanceError as e:
+            message, message_color = f"Rejected: {e}", "#d64545"

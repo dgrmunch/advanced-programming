@@ -3,54 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Advanced Programming · Live Playground</title>
-<meta name="description" content="Advanced Programming course: seven lessons with a live visual playground to write Java and Python in the browser.">
+<title>Advanced Programming · Live Playground · UCJC</title>
+<meta name="description" content="Advanced Programming course by Diego Gonzalez-Rodriguez, Ph.D. (Universidad Camilo José Cela): seven lessons with a live visual playground for Java and Python.">
+<meta name="author" content="Diego Gonzalez-Rodriguez, Ph.D.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root {
-  --ink: #1d232b; --muted: #5f6b7a; --line: #e2e6ec; --bg: #f5f6f8; --card: #ffffff;
-  --accent: #2f5d8a; --accent-soft: #e8eff7; --ok: #2e9d5b; --bad: #d64545;
+  --ink: #23191d; --muted: #6b5f64; --line: #ece4e7; --bg: #faf7f8; --card: #ffffff;
+  --accent: #872046; --accent-dark: #6a1836; --accent-soft: #f6e9ee; --ok: #2e9d5b; --bad: #d64545;
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, sans-serif; }
 a { color: var(--accent); }
-header.top { background: var(--ink); color: #fff; }
+code { font-family: var(--mono); font-size: .9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
 .wrap { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
-header.top .wrap { display: flex; align-items: center; gap: 16px; height: 64px; }
-.brand { font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
-.brand small { font-weight: 500; color: #9fb3c8; margin-left: 10px; font-size: 13px; }
-header.top nav { margin-left: auto; display: flex; gap: 18px; font-size: 14px; }
-header.top nav a { color: #cfd9e4; text-decoration: none; }
-header.top nav a:hover { color: #fff; }
+
+header.top { background: #fff; border-bottom: 3px solid var(--accent); }
+header.top .wrap { display: flex; align-items: center; gap: 22px; padding-top: 14px; padding-bottom: 14px; }
+header.top img { height: 46px; width: auto; display: block; }
+.course { border-left: 1px solid var(--line); padding-left: 22px; }
+.course strong { display: block; font-size: 20px; letter-spacing: -.01em; }
+.course span { color: var(--muted); font-size: 13.5px; }
+header.top nav { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+header.top nav a { text-decoration: none; color: var(--accent); font-weight: 600; font-size: 13.5px; border: 1px solid var(--line); padding: 7px 12px; border-radius: 8px; }
+header.top nav a:hover { background: var(--accent-soft); }
 
 .lessons { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 0 0; }
-.lessons button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+.lessons button { border: 1px solid var(--line); background: var(--card); color: var(--ink);
   border-radius: 999px; padding: 8px 14px; font: 500 13.5px Inter, sans-serif; cursor: pointer; white-space: nowrap; }
 .lessons button b { color: var(--accent); margin-right: 6px; }
 .lessons button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-.lessons button.active b { color: #cfe0f2; }
+.lessons button.active b { color: #f3c9d8; }
 
 .intro { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: start; padding: 20px 0 12px; }
 .intro h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
 .intro h1 span { color: var(--accent); }
 .intro p { margin: 4px 0 0; color: var(--muted); max-width: 860px; }
-.pdf { align-self: center; text-decoration: none; border: 1px solid var(--accent); padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 14px; white-space: nowrap; }
-.pdf:hover { background: var(--accent-soft); }
+.pdf { align-self: center; text-decoration: none; background: var(--accent); color: #fff; padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.pdf:hover { background: var(--accent-dark); }
 
 .examples { display: flex; gap: 10px; flex-wrap: wrap; padding-bottom: 14px; }
 .ex { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 10px 14px; cursor: pointer; text-align: left;
-  font: inherit; color: inherit; max-width: 340px; }
+  font: inherit; color: inherit; max-width: 360px; }
 .ex strong { display: block; font-size: 14px; }
 .ex span { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; margin-top: 2px; }
 .ex.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 
 .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding-bottom: 24px; }
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-.bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: #fafbfc; min-height: 48px; }
-.bar .title { font-weight: 600; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: #fcfafb; min-height: 48px; }
+.bar .title { font-weight: 600; font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; background: #fff; padding: 6px 12px; font: 600 13px Inter, sans-serif; cursor: pointer; color: var(--muted); }
 .seg button.active { background: var(--ink); color: #fff; }
@@ -62,52 +67,59 @@ header.top nav a:hover { color: #fff; }
 .btn:hover:not(:disabled) { filter: brightness(.96); }
 .hint { font-size: 12px; color: var(--muted); }
 
-.editor { flex: 1; min-height: 560px; }
-.CodeMirror { height: 100%; min-height: 560px; font: 13.5px/1.55 var(--mono); }
-.CodeMirror-gutters { background: #fafbfc; border-right: 1px solid var(--line); }
+.editor { flex: 1; min-height: 580px; }
+.CodeMirror { height: 100%; min-height: 580px; font: 13.5px/1.55 var(--mono); }
+.CodeMirror-gutters { background: #fcfafb; border-right: 1px solid var(--line); }
 
 .right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.stage { position: relative; background: #fff; }
-.stage canvas { display: block; width: 100%; height: auto; }
+#stage { background: #fff; display: flex; justify-content: center; align-items: flex-start; overflow: auto; outline: 3px solid transparent; outline-offset: -3px; }
+#stage.focused { outline-color: var(--accent-soft); }
+#stage canvas { display: block; max-width: 100%; height: auto !important; }
 .status { font-size: 12.5px; color: var(--muted); margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: #c3cbd5; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #c9bfc3; }
 .dot.busy { background: #e0a100; animation: pulse 1s infinite; }
 .dot.ok { background: var(--ok); }
 .dot.bad { background: var(--bad); }
 @keyframes pulse { 50% { opacity: .3; } }
-.console { margin: 0; padding: 10px 12px; height: 190px; overflow: auto; font: 12.5px/1.5 var(--mono); background: #0f1720; color: #d6e2ee; white-space: pre-wrap; }
+.console { margin: 0; padding: 10px 12px; height: 170px; overflow: auto; font: 12.5px/1.5 var(--mono); background: #1d1418; color: #eadde2; white-space: pre-wrap; }
 .console .err { color: #ff9b9b; }
-.console .sys { color: #7f93a8; }
+.console .sys { color: #a8939b; }
 
-details.api { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 28px; }
+details.api { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 20px; }
 details.api summary { cursor: pointer; font-weight: 600; }
 .api-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
-.api-grid pre { margin: 0; background: #f6f8fa; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 12.5px/1.55 var(--mono); overflow: auto; }
+.api-grid pre { margin: 0; background: #fbf8f9; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 12.5px/1.55 var(--mono); overflow: auto; }
 .api p { color: var(--muted); font-size: 13.5px; }
-footer { color: var(--muted); font-size: 12.5px; padding: 8px 0 32px; }
-
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 16px 0 32px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+footer strong { color: var(--ink); }
 
 @media (max-width: 1000px) {
   .work, .api-grid { grid-template-columns: 1fr; }
   .editor, .CodeMirror { min-height: 420px; }
   .intro { grid-template-columns: 1fr; }
+  header.top .wrap { flex-wrap: wrap; }
+  header.top nav { margin-left: 0; }
 }
 </style>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand">Advanced Programming<small>Live playground</small></div>
+    <img src="assets/ucjc-logo.png" alt="Universidad Camilo José Cela">
+    <div class="course">
+      <strong>Advanced Programming</strong>
+      <span>Live playground · Diego Gonzalez-Rodriguez, Ph.D.</span>
+    </div>
     <nav>
       <a href="lessons/00_Advanced_Programming_Syllabus.pdf" target="_blank" rel="noopener">Syllabus</a>
       <a href="lessons/Advanced_Programming_Full_Course.pdf" target="_blank" rel="noopener">Full course (PDF)</a>
-      <a href="#api">World API</a>
+      <a href="#api">How to draw</a>
     </nav>
   </div>
 </header>
 
 <main class="wrap">
-  <div class="lessons" id="lessons" role="tablist"></div>
+  <div class="lessons" id="lessons"></div>
 
   <section class="intro">
     <div>
@@ -129,6 +141,7 @@ footer { color: var(--muted); font-size: 12.5px; padding: 8px 0 32px; }
         <span class="spacer"></span>
         <span class="hint">Ctrl/⌘ + Enter</span>
         <button class="btn" id="reset" title="Restore the original example">Reset</button>
+        <button class="btn" id="stop">■ Stop</button>
         <button class="btn run" id="run">▶ Run</button>
       </div>
       <div class="editor" id="editor"></div>
@@ -137,10 +150,10 @@ footer { color: var(--muted); font-size: 12.5px; padding: 8px 0 32px; }
     <div class="right">
       <div class="panel">
         <div class="bar">
-          <span class="title">World</span>
+          <span class="title">Canvas</span>
           <span class="status"><span class="dot" id="dot"></span><span id="status">Ready</span></span>
         </div>
-        <div class="stage"><canvas id="world" width="600" height="400"></canvas></div>
+        <div id="stage"></div>
       </div>
       <div class="panel">
         <div class="bar">
@@ -153,62 +166,74 @@ footer { color: var(--muted); font-size: 12.5px; padding: 8px 0 32px; }
     </div>
   </section>
 
-  <details class="api" id="api">
-    <summary>World API: how to draw your objects</summary>
-    <p>Your objects can draw themselves with these calls. Coordinates are in pixels, starting at the top-left corner (the world is 600 × 400 by default). Colors are CSS colors: <code>"red"</code>, <code>"#2a9d8f"</code>, <code>"rgba(0,0,0,0.5)"</code>.
-    Drawing is recorded and played back, so <code>sleep</code> is how you make animations: <code>clear()</code>, draw a frame, <code>sleep(40)</code>, repeat.</p>
+  <details class="api" id="api" open>
+    <summary>How to draw: the basics</summary>
+    <p>Write two functions: <code>setup()</code> runs once at the start, and <code>draw()</code> runs again and again (60 times per second). Your classes go in the same file, and your objects can draw themselves with these functions. Coordinates are in pixels from the top-left corner. Colors can be a gray value <code>fill(200)</code>, RGB <code>fill(255, 0, 0)</code>, RGB + transparency <code>fill(255, 0, 0, 100)</code> or a name <code>fill("tomato")</code>. To use the keyboard, click on the canvas first.</p>
     <div class="api-grid">
-<pre>// Java (class World, always available)
-World.size(600, 400);
-World.background("white");
-World.clear();
-World.circle(x, y, radius, "red");
-World.rect(x, y, width, height, "blue");
-World.line(x1, y1, x2, y2, "black");
-World.polygon("green", x1, y1, x2, y2, x3, y3);
-World.text(x, y, "Hello", "black");
-World.text(x, y, "Big", "black", 32);
-World.sleep(40);
+<pre>// Java
+void setup() {
+    size(600, 400);
+}
 
-// Visual tests (Lesson 6)
-Check.equal("name", expected, actual);
-Check.isTrue("name", condition);
-Check.throwsException("name", () -> code());
-Check.summary();</pre>
+void draw() {
+    background(240);
+    fill("tomato");
+    noStroke();
+    circle(mouseX, mouseY, 50);
+}
+
+void mousePressed() { println("click!"); }
+void keyPressed()   { println("key: " + key); }
+
+// Shapes:  circle(x, y, d)  ellipse(x, y, w, h)  rect(x, y, w, h)
+//          line(x1, y1, x2, y2)  triangle(...)  text("hi", x, y)
+// Style:   fill  noFill  stroke  noStroke  strokeWeight  textSize
+//          textAlign("center")
+// Values:  width  height  mouseX  mouseY  frameCount  key
+// Helpers: random(max)  random(min, max)  dist(...)  round(x)
+// Tests:   checkEqual("name", expected, actual)  checkTrue(...)
+//          checkThrows("name", () -> code)  checkSummary()</pre>
 <pre># Python
-from world import *
+def setup():
+    size(600, 400)
 
-size(600, 400)
-background("white")
-clear()
-circle(x, y, radius, "red")
-rect(x, y, width, height, "blue")
-line(x1, y1, x2, y2, "black")
-polygon("green", x1, y1, x2, y2, x3, y3)
-text(x, y, "Hello", "black")
-text(x, y, "Big", "black", 32)
-sleep(40)
+def draw():
+    background(240)
+    fill("tomato")
+    noStroke()
+    circle(mouseX, mouseY, 50)
 
-# Visual tests (Lesson 6)
-Check.equal("name", expected, actual)
-Check.is_true("name", condition)
-Check.raises("name", ValueError, lambda: code())
-Check.summary()</pre>
+def mousePressed(): print("click!")
+def keyPressed():   print("key:", key)
+
+
+# Shapes:  circle(x, y, d)  ellipse(x, y, w, h)  rect(x, y, w, h)
+#          line(x1, y1, x2, y2)  triangle(...)  text("hi", x, y)
+# Style:   fill  noFill  stroke  noStroke  strokeWeight  textSize
+#          textAlign("center")
+# Values:  width  height  mouseX  mouseY  frameCount  key
+# Helpers: random(max)  random(min, max)  dist(...)  round(x)
+# Tests:   checkEqual("name", expected, actual)  checkTrue(...)
+#          checkRaises("name", ValueError, lambda: code)  checkSummary()</pre>
     </div>
-    <p>Java runs in your browser with a real Java 8 compiler (the first run takes a few seconds to load). Your main class must be <code>public class Main</code>; files are saved under <code>/files/</code>. Python runs with Pyodide. Your edits are kept in this browser; <em>Reset</em> brings back the original example. Console input (<code>Scanner</code>, <code>input()</code>) is not available here.</p>
+    <p>Java runs in your browser with a real Java 8 compiler (the first run takes a few seconds to load); use <code>double</code> for decimal numbers. In Python, if <code>setup()</code> creates objects that <code>draw()</code> uses, declare them with <code>global</code>. Your edits are kept in this browser; <em>Reset</em> brings back the original example.</p>
   </details>
 
-  <footer>Advanced Programming · Prof. Diego González · Java runs on <a href="https://labs.leaningtech.com/cheerpj" target="_blank" rel="noopener">CheerpJ</a>, Python on <a href="https://pyodide.org" target="_blank" rel="noopener">Pyodide</a>.</footer>
+  <footer>
+    <span><strong>Advanced Programming</strong> · Diego Gonzalez-Rodriguez, Ph.D. · Universidad Camilo José Cela</span>
+    <span>Canvas: <a href="https://p5js.org" target="_blank" rel="noopener">p5.js</a> · Java: <a href="https://labs.leaningtech.com/cheerpj" target="_blank" rel="noopener">CheerpJ</a> · Python: <a href="https://pyodide.org" target="_blank" rel="noopener">Pyodide</a></span>
+  </footer>
 </main>
 
 <pre id="console" style="display:none"></pre>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
-<script src="examples.js?v=3"></script>
-<script src="playground.js?v=3"></script>
+<script src="examples.js?v=4"></script>
+<script src="playground.js?v=4"></script>
 </body>
 </html>

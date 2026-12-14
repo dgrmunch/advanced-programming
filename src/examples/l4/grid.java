@@ -1,30 +1,37 @@
-// Lesson 4 · Exceptions you didn't plan for (unchecked)
-// We try to color some cells of a 5x5 grid. Some positions don't exist...
-// Instead of crashing, the program catches the exception and shows it.
+// Lesson 4 · An exception you didn't plan for
+// Move the mouse over the grid: we paint grid[row][col].
+// Outside the grid, the index doesn't exist and Java throws ArrayIndexOutOfBoundsException.
+// We catch it, so the program doesn't crash.
 
-public class Main {
-    public static void main(String[] args) {
-        World.background("#fafafa");
-        String[][] grid = new String[5][5];
-        int[][] attempts = { {0, 0}, {2, 3}, {4, 4}, {5, 1}, {1, -1}, {3, 2} };
+String[][] grid = new String[5][5];
+String status = "";
 
-        for (int[] pos : attempts) {
-            try {
-                grid[pos[0]][pos[1]] = "#e76f51";
-                System.out.println("Painted (" + pos[0] + ", " + pos[1] + ")");
-            } catch (ArrayIndexOutOfBoundsException e) {
-                System.out.println("Oops: " + e.getClass().getSimpleName() + " for (" + pos[0] + ", " + pos[1] + ")");
-            }
-        }
-
-        for (int i = 0; i < 5; i++) {
-            for (int j = 0; j < 5; j++) {
-                String color = grid[i][j] == null ? "#dde3ea" : grid[i][j];
-                World.rect(150 + j * 60, 40 + i * 60, 56, 56, color);
-            }
-        }
-
-        // Try it: remove the try/catch and see how the program crashes.
-        // What happens with a NullPointerException? Try: String s = null; s.length();
-    }
+void setup() {
+    size(600, 400);
 }
+
+void draw() {
+    background("#fafafa");
+    int col = floor((mouseX - 150) / 60);
+    int row = floor((mouseY - 40) / 60);
+
+    try {
+        grid[row][col] = "#e76f51";
+        status = "Painted grid[" + row + "][" + col + "]";
+    } catch (ArrayIndexOutOfBoundsException e) {
+        status = "Caught: " + e.getClass().getSimpleName() + " (" + row + ", " + col + ")";
+    }
+
+    noStroke();
+    for (int i = 0; i < 5; i++) {
+        for (int j = 0; j < 5; j++) {
+            fill(grid[i][j] == null ? "#dde3ea" : grid[i][j]);
+            rect(150 + j * 60, 40 + i * 60, 56, 56, 6);
+        }
+    }
+    fill(status.startsWith("Caught") ? "#d64545" : "#333");
+    textSize(15);
+    text(status, 150, 365);
+}
+
+// Try it: remove the try/catch and see what happens when the mouse leaves the grid.

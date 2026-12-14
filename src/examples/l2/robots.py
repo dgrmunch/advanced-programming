@@ -1,41 +1,53 @@
 # Lesson 2 · Classes, objects, methods and constructors
-# Two robots built from the same class. Each one has its own state.
-from world import *
+# Two robots from the same class. Each one has its own position and color.
+# Pepito follows your mouse; the guest robot walks on its own.
 
 class Robot:
-    # In Python, "constructor overloading" is done with default values
-    def __init__(self, name="Guest", x=60, y=300, color="gray"):
+    # Default values play the role of "constructor overloading" in Python
+    def __init__(self, name="Guest", x=0, y=320, color="gray"):
         self.name = name
         self.x = x
         self.y = y
         self.color = color
 
-    # Instance method: it changes the state of THIS robot only
+    # Instance methods: they change the state of THIS robot only
     def move(self, dx, dy):
         self.x += dx
         self.y += dy
 
-    def draw(self):
+    def move_towards(self, target_x, target_y):
+        self.x += (target_x - self.x) * 0.05
+        self.y += (target_y - self.y) * 0.05
+
+    def show(self):
         x, y = self.x, self.y
-        rect(x - 20, y - 50, 40, 30, self.color)   # head
-        circle(x - 8, y - 36, 4, "white")          # eyes
-        circle(x + 8, y - 36, 4, "white")
-        line(x, y - 50, x, y - 62, "#333")         # antenna
-        circle(x, y - 64, 4, "red")
-        rect(x - 25, y - 18, 50, 40, self.color)   # body
-        text(x - 22, y + 40, self.name, "#333", 13)
+        noStroke()
+        fill(self.color)
+        rect(x - 20, y - 50, 40, 30, 6)      # head
+        rect(x - 25, y - 16, 50, 40, 6)      # body
+        fill(255)
+        circle(x - 8, y - 36, 9)             # eyes
+        circle(x + 8, y - 36, 9)
+        stroke(60)
+        line(x, y - 50, x, y - 62)           # antenna
+        noStroke()
+        fill("red")
+        circle(x, y - 64, 8)
+        fill(60)
+        textAlign("center")
+        text(self.name, x, y + 42)
 
-background("#eef3f8")
-pepito = Robot("Pepito", 60, 150, "#4c7bd9")
-guest = Robot()                                    # default values
+def setup():
+    global pepito, guest
+    size(600, 400)
+    pepito = Robot("Pepito", 100, 200, "#4c7bd9")
+    guest = Robot()
 
-for i in range(40):
-    clear()
-    pepito.move(11, 0)
-    guest.move(8, -3)
-    pepito.draw()
-    guest.draw()
-    sleep(50)
-
-print("Pepito ended at x =", pepito.x)
-print(guest.name, "ended at x =", guest.x)
+def draw():
+    background("#eef3f8")
+    pepito.move_towards(mouseX, mouseY)
+    guest.move(2, 0)
+    if guest.x > width + 40:
+        guest.x = -40
+    pepito.show()
+    guest.show()

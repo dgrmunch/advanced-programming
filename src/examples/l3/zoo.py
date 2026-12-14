@@ -1,52 +1,74 @@
-# Lesson 3 · A polymorphic zoo: same message, different answers
-# In Python, duck typing: if it can swim(), it's a swimmer.
-from world import *
+# Lesson 3 · A polymorphic zoo
+# Same message (make_sound), different answers. Click an animal to make it speak.
+# In Python, "duck typing": if it has a swim() method, it can swim.
 
 class Animal:
-    def __init__(self, name, x, y):
+    def __init__(self, name, x):
         self.name = name
         self.x = x
-        self.y = y
-
-    def emoji(self):
-        raise NotImplementedError
+        self.y = 200
+        self.bubble_timer = 0
 
     def sound(self):
         raise NotImplementedError
 
-    def draw(self):
-        text(self.x, self.y, self.emoji(), "black", 60)
-        text(self.x, self.y + 30, self.name, "#333", 14)
+    def color(self):
+        raise NotImplementedError
 
-    def make_sound(self):
-        rect(self.x - 5, self.y - 110, 120, 36, "white")
-        text(self.x + 5, self.y - 85, self.sound(), "#2f5d8a", 18)
+    def talk(self):
+        self.bubble_timer = 60
+        print(f"{self.name}: {self.sound()}")
+
+    def show(self):
+        noStroke()
+        fill(self.color())
+        circle(self.x, self.y, 90)              # body
+        fill(30)
+        circle(self.x - 15, self.y - 10, 9)     # eyes
+        circle(self.x + 15, self.y - 10, 9)
+        fill(60)
+        textAlign("center")
+        text(self.name, self.x, self.y + 70)
+        if self.bubble_timer > 0:
+            fill(255)
+            rect(self.x - 50, self.y - 105, 100, 36, 10)
+            fill("#2f5d8a")
+            text(self.sound(), self.x, self.y - 82)
+            self.bubble_timer -= 1
 
 class Dog(Animal):
-    def emoji(self): return "🐶"
     def sound(self): return "Woof!"
+    def color(self): return "#c8a27a"
 
 class Cat(Animal):
-    def emoji(self): return "🐱"
     def sound(self): return "Meow!"
+    def color(self): return "#9a9a9a"
 
 class Duck(Animal):
-    def emoji(self): return "🦆"
     def sound(self): return "Quack!"
+    def color(self): return "#f2c94c"
     def swim(self):
-        rect(self.x - 20, self.y + 40, 110, 14, "#7cc4f0")
-        text(self.x, self.y + 75, self.name + " swims", "#1d6fa5", 13)
+        self.y = 270 + sin(frameCount * 0.05) * 6
 
-background("#f6f1e7")
-zoo = [Dog("Toby", 40, 250), Cat("Luna", 220, 250), Duck("Donna", 400, 250)]
+zoo = []
 
-for a in zoo:
-    a.draw()
-sleep(500)
+def setup():
+    size(600, 400)
+    zoo.extend([Dog("Toby", 110), Cat("Luna", 300), Duck("Donna", 490)])
 
-for a in zoo:
-    a.make_sound()            # each object decides how to answer
-    if hasattr(a, "swim"):
-        a.swim()
-    sleep(700)
-# Try it: add a Fish or a Cow.
+def draw():
+    background("#f6f1e7")
+    noStroke()
+    fill("#7cc4f0")
+    rect(0, 300, width, 100)   # the pond
+    for a in zoo:
+        a.show()
+        if hasattr(a, "swim"):
+            a.swim()
+
+def mousePressed():
+    for a in zoo:
+        if dist(mouseX, mouseY, a.x, a.y) < 60:
+            a.talk()
+
+# Try it: add a Fish that can swim, or a Cow.

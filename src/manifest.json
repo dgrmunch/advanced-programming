@@ -1,38 +1,133 @@
 [
- {"n":1,"title":"Introduction to object-oriented programming","pdf":"lessons/01_Lesson_1_Introduction_to_OOP.pdf",
-  "summary":"Objects as living cells that keep their own state and talk to each other through messages (Alan Kay). Classes as Platonic forms, objects as their concrete actualizations (Aristotle).",
-  "examples":[
-   {"id":"cells","title":"Cells exchanging messages","desc":"Three cell objects send messages to each other. Create a fourth cell and make it talk."},
-   {"id":"forms","title":"One class, many objects","desc":"The Circle class is the idea; every new Circle(...) is a concrete circle with its own state."}]},
- {"n":2,"title":"Classes, objects and methods","pdf":"lessons/02_Lesson_2_Classes_Objects_and_Methods.pdf",
-  "summary":"Classes and objects, instance and static methods, constructors and overloading, access modifiers, encapsulation, toString, arrays, ArrayList and 2D matrices.",
-  "examples":[
-   {"id":"robots","title":"Robots that move","desc":"Constructors (and overloading), instance methods and the state of each object."},
-   {"id":"minesweeper","title":"Minesweeper board","desc":"A two-dimensional array drawn as a grid, with neighbor counting."},
-   {"id":"bubbles","title":"Bubbles: ArrayList and static","desc":"A dynamic list of encapsulated objects and a static counter shared by all of them."}]},
- {"n":3,"title":"Inheritance and polymorphism","pdf":"lessons/03_Lesson_3_Inheritance_and_Polymorphism.pdf",
-  "summary":"extends and super, method overriding, polymorphism as late binding, abstract classes, interfaces, and composition over inheritance.",
-  "examples":[
-   {"id":"shapes","title":"Polymorphic shapes","desc":"An abstract Shape and three subclasses. The same loop draws them all."},
-   {"id":"zoo","title":"A polymorphic zoo","desc":"Same message, different answers. Interfaces add capabilities like swimming."}]},
- {"n":4,"title":"Exceptions handling","pdf":"lessons/04_Lesson_4_Exceptions_Handling.pdf",
-  "summary":"try/catch/finally, the exception hierarchy, checked vs. unchecked exceptions, throw and throws, and custom exceptions.",
-  "examples":[
-   {"id":"bank","title":"A bank account that says no","desc":"A custom exception rejects impossible withdrawals. Rejected operations appear in red."},
-   {"id":"grid","title":"Out of bounds","desc":"Some positions don't exist. The program catches the exception instead of crashing."}]},
- {"n":5,"title":"Input/output","pdf":"lessons/05_Lesson_5_Input_Output.pdf",
-  "summary":"Console input and formatted output, reading and writing text files, and saving and loading objects as CSV.",
-  "examples":[
-   {"id":"csv","title":"Objects to CSV and back","desc":"Save employees to a file, load them into new objects and draw a bar chart."},
-   {"id":"table","title":"Formatted output","desc":"printf / f-strings: the same table on the console and on the canvas."}]},
- {"n":6,"title":"Unit testing","pdf":"lessons/06_Lesson_6_Unit_Testing.pdf",
-  "summary":"Unit tests, assertions, the Arrange-Act-Assert pattern, JUnit and unittest, and Test-Driven Development.",
-  "examples":[
-   {"id":"tests","title":"Make it green","desc":"The BankAccount has two bugs on purpose. Fix them until every tile is green."},
-   {"id":"robot_unittest","title":"Python unittest","desc":"The real unittest module running in the browser (Python only)."}]},
- {"n":7,"title":"Code re-factoring","pdf":"lessons/07_Lesson_7_Code_Refactoring.pdf",
-  "summary":"Code smells, renaming, extracting methods and constants, removing duplication, and replacing conditionals with polymorphism.",
-  "examples":[
-   {"id":"before","title":"Before: it smells","desc":"Works, but with magic numbers, a type string and chains of ifs. Refactor it without changing the drawing."},
-   {"id":"after","title":"After: polymorphism","desc":"Same output, cleaner design. Adding a shape means adding a class."}]}
+ {
+  "n": 1,
+  "title": "Introduction to object-oriented programming",
+  "pdf": "lessons/01_Lesson_1_Introduction_to_OOP.pdf",
+  "summary": "Objects as living cells that keep their own state and talk to each other through messages (Alan Kay). Classes as Platonic forms, objects as their concrete actualizations (Aristotle).",
+  "examples": [
+   {
+    "id": "cells",
+    "title": "Cells exchanging messages",
+    "desc": "Three cell objects send messages to each other. Click to move cell A. Add a fourth cell."
+   },
+   {
+    "id": "forms",
+    "title": "One class, many objects",
+    "desc": "The Bubble class is the idea; every click creates a new object with its own state."
+   }
+  ]
+ },
+ {
+  "n": 2,
+  "title": "Classes, objects and methods",
+  "pdf": "lessons/02_Lesson_2_Classes_Objects_and_Methods.pdf",
+  "summary": "Classes and objects, instance and static methods, constructors and overloading, access modifiers, encapsulation, toString, arrays, ArrayList and 2D matrices.",
+  "examples": [
+   {
+    "id": "robots",
+    "title": "Robots that move",
+    "desc": "Constructors (and overloading) and instance methods. Pepito follows your mouse."
+   },
+   {
+    "id": "minesweeper",
+    "title": "Minesweeper",
+    "desc": "A two-dimensional array as a game board. Click to open squares."
+   },
+   {
+    "id": "bubbles",
+    "title": "Bubbles: lists and encapsulation",
+    "desc": "A list of objects that grows and shrinks, with private data and getters."
+   }
+  ]
+ },
+ {
+  "n": 3,
+  "title": "Inheritance and polymorphism",
+  "pdf": "lessons/03_Lesson_3_Inheritance_and_Polymorphism.pdf",
+  "summary": "extends and super, method overriding, polymorphism as late binding, abstract classes, interfaces, and composition over inheritance.",
+  "examples": [
+   {
+    "id": "shapes",
+    "title": "Polymorphic shapes",
+    "desc": "An abstract Shape and three subclasses. The same loop draws them all."
+   },
+   {
+    "id": "zoo",
+    "title": "A polymorphic zoo",
+    "desc": "Same message, different answers. Interfaces add capabilities like swimming."
+   }
+  ]
+ },
+ {
+  "n": 4,
+  "title": "Exceptions handling",
+  "pdf": "lessons/04_Lesson_4_Exceptions_Handling.pdf",
+  "summary": "try/catch/finally, the exception hierarchy, checked vs. unchecked exceptions, throw and throws, and custom exceptions.",
+  "examples": [
+   {
+    "id": "bank",
+    "title": "A bank account that says no",
+    "desc": "Click the buttons. A custom exception rejects impossible withdrawals."
+   },
+   {
+    "id": "grid",
+    "title": "Out of bounds",
+    "desc": "Move the mouse outside the grid: the exception is caught instead of crashing."
+   }
+  ]
+ },
+ {
+  "n": 5,
+  "title": "Input/output",
+  "pdf": "lessons/05_Lesson_5_Input_Output.pdf",
+  "summary": "Console input and formatted output, reading and writing text files, and saving and loading objects as CSV.",
+  "examples": [
+   {
+    "id": "csv",
+    "title": "Objects to CSV and back",
+    "desc": "Save employees to a file, load them into new objects and draw a bar chart."
+   },
+   {
+    "id": "notes",
+    "title": "Keyboard to file",
+    "desc": "Click the canvas, type a note and press Enter: it is saved to a file and read back."
+   }
+  ]
+ },
+ {
+  "n": 6,
+  "title": "Unit testing",
+  "pdf": "lessons/06_Lesson_6_Unit_Testing.pdf",
+  "summary": "Unit tests, assertions, the Arrange-Act-Assert pattern, JUnit and unittest, and Test-Driven Development.",
+  "examples": [
+   {
+    "id": "tests",
+    "title": "Make it green",
+    "desc": "The BankAccount has two bugs on purpose. Fix them until every tile is green."
+   },
+   {
+    "id": "robot_tests",
+    "title": "Test first (TDD)",
+    "desc": "The tests are already written. Finish the Robot class until they all pass."
+   }
+  ]
+ },
+ {
+  "n": 7,
+  "title": "Code re-factoring",
+  "pdf": "lessons/07_Lesson_7_Code_Refactoring.pdf",
+  "summary": "Code smells, renaming, extracting methods and constants, removing duplication, and replacing conditionals with polymorphism.",
+  "examples": [
+   {
+    "id": "before",
+    "title": "Before: it smells",
+    "desc": "Works, but with magic numbers, a type string and chains of ifs. Refactor it without changing the drawing."
+   },
+   {
+    "id": "after",
+    "title": "After: polymorphism",
+    "desc": "Same output, cleaner design. Adding a shape means adding a class."
+   }
+  ]
+ }
 ]
