@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced Programming · Live Playground</title>
+<meta name="description" content="Advanced Programming course: seven lessons with a live visual playground to write Java and Python in the browser.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --ink: #1d232b; --muted: #5f6b7a; --line: #e2e6ec; --bg: #f5f6f8; --card: #ffffff;
+  --accent: #2f5d8a; --accent-soft: #e8eff7; --ok: #2e9d5b; --bad: #d64545;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, sans-serif; }
+a { color: var(--accent); }
+header.top { background: var(--ink); color: #fff; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
+header.top .wrap { display: flex; align-items: center; gap: 16px; height: 64px; }
+.brand { font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
+.brand small { font-weight: 500; color: #9fb3c8; margin-left: 10px; font-size: 13px; }
+header.top nav { margin-left: auto; display: flex; gap: 18px; font-size: 14px; }
+header.top nav a { color: #cfd9e4; text-decoration: none; }
+header.top nav a:hover { color: #fff; }
+
+.lessons { display: flex; gap: 8px; padding: 18px 0 0; overflow-x: auto; }
+.lessons button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 999px; padding: 8px 14px; font: 500 13.5px Inter, sans-serif; cursor: pointer; white-space: nowrap; }
+.lessons button b { color: var(--accent); margin-right: 6px; }
+.lessons button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lessons button.active b { color: #cfe0f2; }
+
+.intro { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: start; padding: 20px 0 12px; }
+.intro h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
+.intro h1 span { color: var(--accent); }
+.intro p { margin: 4px 0 0; color: var(--muted); max-width: 860px; }
+.pdf { align-self: center; text-decoration: none; border: 1px solid var(--accent); padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.pdf:hover { background: var(--accent-soft); }
+
+.examples { display: flex; gap: 10px; flex-wrap: wrap; padding-bottom: 14px; }
+.ex { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 10px 14px; cursor: pointer; text-align: left;
+  font: inherit; color: inherit; max-width: 340px; }
+.ex strong { display: block; font-size: 14px; }
+.ex span { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; margin-top: 2px; }
+.ex.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+.work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding-bottom: 24px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: #fafbfc; min-height: 48px; }
+.bar .title { font-weight: 600; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: #fff; padding: 6px 12px; font: 600 13px Inter, sans-serif; cursor: pointer; color: var(--muted); }
+.seg button.active { background: var(--ink); color: #fff; }
+.seg button:disabled { opacity: .35; cursor: not-allowed; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 12px; font: 600 13px Inter, sans-serif; cursor: pointer; color: var(--ink); }
+.btn.run { background: var(--ok); border-color: var(--ok); color: #fff; padding: 7px 16px; }
+.btn.run:disabled { opacity: .6; cursor: progress; }
+.btn:hover:not(:disabled) { filter: brightness(.96); }
+.hint { font-size: 12px; color: var(--muted); }
+
+.editor { flex: 1; min-height: 560px; }
+.CodeMirror { height: 100%; min-height: 560px; font: 13.5px/1.55 var(--mono); }
+.CodeMirror-gutters { background: #fafbfc; border-right: 1px solid var(--line); }
+
+.right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.stage { position: relative; background: #fff; }
+.stage canvas { display: block; width: 100%; height: auto; }
+.status { font-size: 12.5px; color: var(--muted); margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #c3cbd5; }
+.dot.busy { background: #e0a100; animation: pulse 1s infinite; }
+.dot.ok { background: var(--ok); }
+.dot.bad { background: var(--bad); }
+@keyframes pulse { 50% { opacity: .3; } }
+.console { margin: 0; padding: 10px 12px; height: 190px; overflow: auto; font: 12.5px/1.5 var(--mono); background: #0f1720; color: #d6e2ee; white-space: pre-wrap; }
+.console .err { color: #ff9b9b; }
+.console .sys { color: #7f93a8; }
+
+details.api { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 28px; }
+details.api summary { cursor: pointer; font-weight: 600; }
+.api-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+.api-grid pre { margin: 0; background: #f6f8fa; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 12.5px/1.55 var(--mono); overflow: auto; }
+.api p { color: var(--muted); font-size: 13.5px; }
+footer { color: var(--muted); font-size: 12.5px; padding: 8px 0 32px; }
+
+
+@media (max-width: 1000px) {
+  .work, .api-grid { grid-template-columns: 1fr; }
+  .editor, .CodeMirror { min-height: 420px; }
+  .intro { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">Advanced Programming<small>Live playground</small></div>
+    <nav>
+      <a href="lessons/00_Advanced_Programming_Syllabus.pdf" target="_blank" rel="noopener">Syllabus</a>
+      <a href="lessons/Advanced_Programming_Full_Course.pdf" target="_blank" rel="noopener">Full course (PDF)</a>
+      <a href="#api">World API</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="lessons" id="lessons" role="tablist"></div>
+
+  <section class="intro">
+    <div>
+      <h1 id="lesson-title"></h1>
+      <p id="lesson-summary"></p>
+    </div>
+    <a class="pdf" id="lesson-pdf" target="_blank" rel="noopener">Read the lesson (PDF)</a>
+  </section>
+
+  <div class="examples" id="examples"></div>
+
+  <section class="work">
+    <div class="panel">
+      <div class="bar">
+        <div class="seg" id="lang">
+          <button data-lang="java">Java</button>
+          <button data-lang="python">Python</button>
+        </div>
+        <span class="spacer"></span>
+        <span class="hint">Ctrl/⌘ + Enter</span>
+        <button class="btn" id="reset" title="Restore the original example">Reset</button>
+        <button class="btn run" id="run">▶ Run</button>
+      </div>
+      <div class="editor" id="editor"></div>
+    </div>
+
+    <div class="right">
+      <div class="panel">
+        <div class="bar">
+          <span class="title">World</span>
+          <span class="status"><span class="dot" id="dot"></span><span id="status">Ready</span></span>
+        </div>
+        <div class="stage"><canvas id="world" width="600" height="400"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="bar">
+          <span class="title">Console</span>
+          <span class="spacer"></span>
+          <button class="btn" id="clear-console">Clear</button>
+        </div>
+        <pre class="console" id="term"></pre>
+      </div>
+    </div>
+  </section>
+
+  <details class="api" id="api">
+    <summary>World API: how to draw your objects</summary>
+    <p>Your objects can draw themselves with these calls. Coordinates are in pixels, starting at the top-left corner (the world is 600 × 400 by default). Colors are CSS colors: <code>"red"</code>, <code>"#2a9d8f"</code>, <code>"rgba(0,0,0,0.5)"</code>.
+    Drawing is recorded and played back, so <code>sleep</code> is how you make animations: <code>clear()</code>, draw a frame, <code>sleep(40)</code>, repeat.</p>
+    <div class="api-grid">
+<pre>// Java (class World, always available)
+World.size(600, 400);
+World.background("white");
+World.clear();
+World.circle(x, y, radius, "red");
+World.rect(x, y, width, height, "blue");
+World.line(x1, y1, x2, y2, "black");
+World.polygon("green", x1, y1, x2, y2, x3, y3);
+World.text(x, y, "Hello", "black");
+World.text(x, y, "Big", "black", 32);
+World.sleep(40);
+
+// Visual tests (Lesson 6)
+Check.equal("name", expected, actual);
+Check.isTrue("name", condition);
+Check.throwsException("name", () -> code());
+Check.summary();</pre>
+<pre># Python
+from world import *
+
+size(600, 400)
+background("white")
+clear()
+circle(x, y, radius, "red")
+rect(x, y, width, height, "blue")
+line(x1, y1, x2, y2, "black")
+polygon("green", x1, y1, x2, y2, x3, y3)
+text(x, y, "Hello", "black")
+text(x, y, "Big", "black", 32)
+sleep(40)
+
+# Visual tests (Lesson 6)
+Check.equal("name", expected, actual)
+Check.is_true("name", condition)
+Check.raises("name", ValueError, lambda: code())
+Check.summary()</pre>
+    </div>
+    <p>Java runs in your browser with a real Java 8 compiler (the first run takes a few seconds to load). Your main class must be <code>public class Main</code>; files are saved under <code>/files/</code>. Python runs with Pyodide. Your edits are kept in this browser; <em>Reset</em> brings back the original example. Console input (<code>Scanner</code>, <code>input()</code>) is not available here.</p>
+  </details>
+
+  <footer>Advanced Programming · Prof. Diego González · Java runs on <a href="https://labs.leaningtech.com/cheerpj" target="_blank" rel="noopener">CheerpJ</a>, Python on <a href="https://pyodide.org" target="_blank" rel="noopener">Pyodide</a>.</footer>
+</main>
+
+<pre id="console" style="display:none"></pre>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="examples.js"></script>
+<script src="playground.js"></script>
+</body>
+</html>
